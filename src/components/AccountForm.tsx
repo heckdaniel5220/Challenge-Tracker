@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import { db, uid } from '../db/db';
-import { ACCOUNT_SIZES, ACCOUNT_STATUSES, ACCOUNT_TYPES, DRAWDOWN_TYPES, PLATFORMS, type Account } from '../db/types';
+import { ACCOUNT_SIZES, ACCOUNT_STATUSES, ACCOUNT_TYPES, PLATFORMS, type Account, type CashFlow, type ChallengeType } from '../db/types';
 import type { AppData } from '../state/data';
+import { firmName } from '../state/data';
 import { todayBerlin } from '../lib/calc/time';
+import { applyChallengeType, nextLabel, rulesSummary } from '../lib/challengeType';
+import { money0 } from '../lib/format';
+import { ChallengeTypeForm, newChallengeType } from './ChallengeTypeForm';
+import { RulesEditor } from './RulesEditor';
 import { Field, Input, Modal, NumInput, Select, TagInput } from './ui';
 
 export function newAccount(firmId = ''): Account {
   return {
     id: uid(),
     firmId,
+    challengeTypeId: null,
     personId: null,
     label: '',
     accountId: '',
@@ -29,19 +35,61 @@ export function newAccount(firmId = ''): Account {
   };
 }
 
+const CUSTOM = '__custom__';
+
 export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppData; onClose: () => void }) {
   const [a, setA] = useState<Account>(initial);
-  const r = a.rules;
-  const setR = (p: Partial<Account['rules']>) => setA({ ...a, rules: { ...a.rules, ...p } });
-  const setP = (p: Partial<Account['rules']['payout']>) => setA({ ...a, rules: { ...a.rules, payout: { ...a.rules.payout, ...p } } });
-  const setC = (p: Partial<Account['cost']>) => setA({ ...a, cost: { ...a.cost, ...p } });
+  const isNew = !d.accountById.has(initial.id);
+  const [custom, setCustom] = useState(!initial.challengeTypeId && (!isNew || d.challengeTypes.length === 0));
+  const [bookCost, setBookCost] = useState(true);
+  const [typeEdit, setTypeEdit] = useState<ChallengeType | null>(null);
+  const [autoLabel, setAutoLabel] = useState(initial.label);
+  const ct = a.challengeTypeId ? d.challengeTypeById.get(a.challengeTypeId) : undefined;
+
+  const pickType = (t: ChallengeType) => {
+    const label = !a.label || (isNew && a.label === autoLabel) ? nextLabel(t, firmName(d, t.firmId), d.accounts) : a.label;
+    setA({ ...applyChallengeType(a, t), label });
+    setAutoLabel(label);
+    setCustom(false);
+  };
+  const onTypeSelect = (v: string) => {
+    if (v === CUSTOM) {
+      setCustom(true);
+      setA({ ...a, challengeTypeId: null });
+    } else if (v === '') {
+      setCustom(false);
+      setA({ ...a, challengeTypeId: null });
+    } else {
+      const t = d.challengeTypeById.get(v);
+      if (t) pickType(t);
+    }
+  };
+
   const save = async () => {
+    if (!custom && !a.challengeTypeId) return alert('Challenge-Typ wählen');
     if (!a.label.trim()) return alert('Label fehlt');
     if (a.type !== 'Own' && !a.firmId) return alert('Firma wählen');
-    await db.accounts.put({ ...a, label: a.label.trim() });
+    const acc = { ...a, label: a.label.trim() };
+    const cfs: CashFlow[] = [];
+    if (isNew && bookCost && acc.firmId) {
+      const cf = (type: CashFlow['type'], amount: number): CashFlow => ({ id: uid(), date: acc.purchaseDate, firmId: acc.firmId, accountId: acc.id, type, amount, currency: 'USD', eurAmount: null, notes: acc.cost.discountCode ? `Code ${acc.cost.discountCode}` : '' });
+      if (acc.cost.price > 0) cfs.push(cf(acc.type === 'Eval' ? 'Eval-Kauf' : 'Sonstiges', acc.cost.price));
+      if ((acc.cost.activationFee ?? 0) > 0) cfs.push(cf('Aktivierungsgebühr', acc.cost.activationFee!));
+    }
+    await db.transaction('rw', db.accounts, db.cashflows, async () => {
+      await db.accounts.put(acc);
+      if (cfs.length) await db.cashflows.bulkPut(cfs);
+    });
     onClose();
   };
-  const isNew = !d.accountById.has(initial.id);
+
+  const typeOptions = [
+    { value: '', label: d.challengeTypes.length ? '– Challenge-Typ wählen –' : '– noch keine Typen angelegt –' },
+    ...d.challengeTypes.map((t) => ({ value: t.id, label: `${firmName(d, t.firmId)} · ${t.name} · ${t.type} · ${money0(t.price)}${t.subscription ? '/Monat' : ''}` })),
+    { value: CUSTOM, label: 'Eigene Regeln / Eigenkonto (ohne Typ)' }
+  ];
+  const costTotal = a.cost.price + (a.cost.activationFee ?? 0);
+
   return (
     <Modal
       title={isNew ? 'Neuer Account' : `Account bearbeiten: ${initial.label}`}
@@ -49,24 +97,41 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
       wide
       footer={
         <>
-          <button className="btn" onClick={onClose}>
-            Abbrechen
-          </button>
-          <button className="btn btn-primary" onClick={save}>
-            Speichern
-          </button>
+          {isNew && a.firmId && costTotal > 0 && (
+            <label className="mr-auto flex items-center gap-2 self-center text-[12px] text-muted">
+              <input type="checkbox" checked={bookCost} onChange={(e) => setBookCost(e.target.checked)} />
+              {money0(costTotal)} als Cashflow buchen
+            </label>
+          )}
+          <button className="btn" onClick={onClose}>Abbrechen</button>
+          <button className="btn btn-primary" onClick={save}>Speichern</button>
         </>
       }
     >
-      <h4 className="mb-2 text-sm font-semibold">Stammdaten</h4>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Field label="Firma">
-          <Select value={a.firmId} onChange={(e) => setA({ ...a, firmId: e.target.value })} options={[{ value: '', label: '– (Eigenkonto/Broker)' }, ...d.firms.map((f) => ({ value: f.id, label: f.name }))]} />
+      <div className="flex items-end gap-2">
+        <Field label="Challenge-Typ" className="flex-1">
+          <Select value={custom ? CUSTOM : a.challengeTypeId ?? ''} onChange={(e) => onTypeSelect(e.target.value)} options={typeOptions} />
         </Field>
-        <Field label="Person (registriert auf)">
+        <button className="btn" onClick={() => setTypeEdit(newChallengeType(a.firmId || d.firms[0]?.id || ''))}>+ Typ</button>
+      </div>
+
+      {ct && !custom && (
+        <div className="mt-2 flex items-center justify-between gap-3 rounded border border-line bg-panel2/50 px-3 py-2 text-[12px]">
+          <span className="num text-muted">{rulesSummary(ct.rules)}</span>
+          <span className="flex shrink-0 gap-3">
+            <button className="text-muted hover:text-fg" onClick={() => setTypeEdit(ct)}>Typ bearbeiten</button>
+            <button className="text-muted hover:text-fg" title="Regeln nur für diesen Account ändern" onClick={() => { setCustom(true); setA({ ...a, challengeTypeId: null }); }}>
+              individuell
+            </button>
+          </span>
+        </div>
+      )}
+
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Field label="Person">
           <Select value={a.personId ?? ''} onChange={(e) => setA({ ...a, personId: e.target.value || null })} options={[{ value: '', label: '– keine –' }, ...d.persons.map((p) => ({ value: p.id, label: p.name }))]} />
         </Field>
-        <Field label="Label *">
+        <Field label="Label">
           <Input value={a.label} onChange={(e) => setA({ ...a, label: e.target.value })} />
         </Field>
         <Field label="Account-ID">
@@ -75,134 +140,83 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
         <Field label="Plattform">
           <Select value={a.platform} onChange={(e) => setA({ ...a, platform: e.target.value })} options={PLATFORMS.map((p) => ({ value: p, label: p }))} />
         </Field>
-        <Field label="Größe">
-          <Select
-            value={String(a.accountSize)}
-            onChange={(e) => {
-              const s = Number(e.target.value);
-              setA({ ...a, accountSize: s, startBalance: a.startBalance === a.accountSize ? s : a.startBalance });
-            }}
-            options={ACCOUNT_SIZES.map((s) => ({ value: String(s), label: `${s / 1000}k` }))}
-          />
-        </Field>
-        <Field label="Typ">
-          <Select value={a.type} onChange={(e) => setA({ ...a, type: e.target.value as Account['type'] })} options={ACCOUNT_TYPES} />
-        </Field>
         <Field label="Status">
           <Select value={a.status} onChange={(e) => setA({ ...a, status: e.target.value as Account['status'] })} options={ACCOUNT_STATUSES} />
         </Field>
         <Field label="Kaufdatum">
-          <Input type="date" value={a.purchaseDate} onChange={(e) => setA({ ...a, purchaseDate: e.target.value })} />
+          <Input type="date" value={a.purchaseDate} onChange={(e) => setA({ ...a, purchaseDate: e.target.value, cost: { ...a.cost, billingDay: a.cost.subscription ? Number(e.target.value.slice(8, 10)) : a.cost.billingDay } })} />
         </Field>
-      </div>
-
-      <h4 className="mb-2 mt-5 text-sm font-semibold">Kosten</h4>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        <Field label="Kaufpreis $">
-          <NumInput value={a.cost.price} onChange={(v) => setC({ price: v ?? 0 })} />
+        <Field label="Bezahlt $" hint={ct && a.cost.price !== ct.price ? `Listenpreis ${money0(ct.price)}` : undefined}>
+          <NumInput value={a.cost.price} onChange={(v) => setA({ ...a, cost: { ...a.cost, price: v ?? 0, subscriptionAmount: a.cost.subscription ? v : a.cost.subscriptionAmount } })} />
         </Field>
         <Field label="Rabattcode">
-          <Input value={a.cost.discountCode ?? ''} onChange={(e) => setC({ discountCode: e.target.value })} />
-        </Field>
-        <Field label="Abo monatlich">
-          <Select value={a.cost.subscription ? '1' : '0'} onChange={(e) => setC({ subscription: e.target.value === '1' })} options={[{ value: '0', label: 'nein' }, { value: '1', label: 'ja' }]} />
-        </Field>
-        <Field label="Abo-Betrag $">
-          <NumInput value={a.cost.subscriptionAmount} onChange={(v) => setC({ subscriptionAmount: v })} disabled={!a.cost.subscription} />
-        </Field>
-        <Field label="Abrechnungstag">
-          <NumInput value={a.cost.billingDay} onChange={(v) => setC({ billingDay: v })} disabled={!a.cost.subscription} />
-        </Field>
-        <Field label="Aktivierung $">
-          <NumInput value={a.cost.activationFee} onChange={(v) => setC({ activationFee: v ?? 0 })} />
-        </Field>
-      </div>
-      <p className="mt-1 text-[11px] text-muted">Kosten fließen in Auswertungen nur über Cashflows ein – die Felder hier sind Stammdaten (Abo-Übersicht, Erinnerungen).</p>
-
-      <h4 className="mb-2 mt-5 text-sm font-semibold">Regeln</h4>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Field label="Profit-Target $">
-          <NumInput value={r.profitTarget} onChange={(v) => setR({ profitTarget: v })} />
-        </Field>
-        <Field label="Drawdown-Typ">
-          <Select value={r.drawdownType} onChange={(e) => setR({ drawdownType: e.target.value as Account['rules']['drawdownType'] })} options={DRAWDOWN_TYPES} />
-        </Field>
-        <Field label="Max. Drawdown $">
-          <NumInput value={r.maxDrawdown} onChange={(v) => setR({ maxDrawdown: v ?? 0 })} />
-        </Field>
-        <Field label="Trailing-Lock (Start + X $)" hint="leer = kein Lock">
-          <NumInput value={r.trailingLock} onChange={(v) => setR({ trailingLock: v })} />
-        </Field>
-        <Field label="Daily Loss Limit $">
-          <NumInput value={r.dailyLossLimit} onChange={(v) => setR({ dailyLossLimit: v })} />
-        </Field>
-        <Field label="Max. Kontrakte Mini">
-          <NumInput value={r.maxContractsMini} onChange={(v) => setR({ maxContractsMini: v })} />
-        </Field>
-        <Field label="Max. Kontrakte Micro">
-          <NumInput value={r.maxContractsMicro} onChange={(v) => setR({ maxContractsMicro: v })} />
-        </Field>
-        <Field label="Min. Trading-Tage">
-          <NumInput value={r.minTradingDays} onChange={(v) => setR({ minTradingDays: v })} />
-        </Field>
-        <Field label="Consistency %" hint="größter Tag ≤ X % vom Profit">
-          <NumInput value={r.consistencyPct} onChange={(v) => setR({ consistencyPct: v })} />
-        </Field>
-        <Field label="Scaling-Plan" className="col-span-2 md:col-span-3">
-          <Input value={r.scalingPlan ?? ''} onChange={(e) => setR({ scalingPlan: e.target.value })} />
+          <Input value={a.cost.discountCode ?? ''} onChange={(e) => setA({ ...a, cost: { ...a.cost, discountCode: e.target.value } })} />
         </Field>
       </div>
 
-      <h4 className="mb-2 mt-5 text-sm font-semibold">Payout-Voraussetzungen</h4>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        <Field label="Mindesttage">
-          <NumInput value={r.payout.minDays} onChange={(v) => setP({ minDays: v })} />
-        </Field>
-        <Field label="Min. Profit/Tag $">
-          <NumInput value={r.payout.minDailyProfit} onChange={(v) => setP({ minDailyProfit: v })} />
-        </Field>
-        <Field label="Buffer über Start $">
-          <NumInput value={r.payout.buffer} onChange={(v) => setP({ buffer: v })} />
-        </Field>
-        <Field label="Payout-Cap $">
-          <NumInput value={r.payout.cap} onChange={(v) => setP({ cap: v })} />
-        </Field>
-        <Field label="Min. Payout $">
-          <NumInput value={r.payout.minPayout} onChange={(v) => setP({ minPayout: v })} />
-        </Field>
-        <Field label="Payouts bis Live">
-          <NumInput value={r.payout.payoutsToLive} onChange={(v) => setP({ payoutsToLive: v })} />
-        </Field>
-      </div>
+      {custom && (
+        <div className="mt-5">
+          <h4 className="lbl mb-2">Regeln (nur dieser Account)</h4>
+          <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Field label="Firma">
+              <Select value={a.firmId} onChange={(e) => setA({ ...a, firmId: e.target.value })} options={[{ value: '', label: '– (Eigenkonto/Broker)' }, ...d.firms.map((f) => ({ value: f.id, label: f.name }))]} />
+            </Field>
+            <Field label="Phase">
+              <Select value={a.type} onChange={(e) => setA({ ...a, type: e.target.value as Account['type'] })} options={ACCOUNT_TYPES} />
+            </Field>
+            <Field label="Größe">
+              <Select
+                value={String(a.accountSize)}
+                onChange={(e) => {
+                  const s = Number(e.target.value);
+                  setA({ ...a, accountSize: s, startBalance: a.startBalance === a.accountSize ? s : a.startBalance });
+                }}
+                options={ACCOUNT_SIZES.map((s) => ({ value: String(s), label: `${s / 1000}k` }))}
+              />
+            </Field>
+            <Field label="Abo monatlich">
+              <Select value={a.cost.subscription ? '1' : '0'} onChange={(e) => setA({ ...a, cost: { ...a.cost, subscription: e.target.value === '1', subscriptionAmount: e.target.value === '1' ? a.cost.price : null } })} options={[{ value: '0', label: 'nein' }, { value: '1', label: 'ja' }]} />
+            </Field>
+          </div>
+          <RulesEditor rules={a.rules} onChange={(rules) => setA({ ...a, rules })} />
+        </div>
+      )}
 
-      <h4 className="mb-2 mt-5 text-sm font-semibold">Laufende Werte & Kette</h4>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Field label="Startbalance $">
-          <NumInput value={a.startBalance} onChange={(v) => setA({ ...a, startBalance: v ?? 0 })} />
-        </Field>
-        <Field label="Aktuelle Balance $" hint="nur ohne Trades verwendet">
-          <NumInput value={a.currentBalance} onChange={(v) => setA({ ...a, currentBalance: v })} />
-        </Field>
-        <Field label="High-Water-Mark $" hint="nur ohne Trades verwendet">
-          <NumInput value={a.highWaterMark} onChange={(v) => setA({ ...a, highWaterMark: v })} />
-        </Field>
-        <Field label="Parent-Account (Eval → PA → Live)">
-          <Select
-            value={a.parentAccountId ?? ''}
-            onChange={(e) => setA({ ...a, parentAccountId: e.target.value || null })}
-            options={[{ value: '', label: '–' }, ...d.accounts.filter((x) => x.id !== a.id).map((x) => ({ value: x.id, label: `${x.label} (${x.type})` }))]}
-          />
-        </Field>
-        <Field label="Copier-Gruppe">
-          <Select value={a.copierGroupId ?? ''} onChange={(e) => setA({ ...a, copierGroupId: e.target.value || null })} options={[{ value: '', label: '–' }, ...d.copierGroups.map((g) => ({ value: g.id, label: g.name }))]} />
-        </Field>
-        <Field label="Tags" className="col-span-2 md:col-span-3">
-          <TagInput value={a.tags} onChange={(v) => setA({ ...a, tags: v })} />
-        </Field>
-      </div>
-      <Field label="Notizen" className="mt-3">
-        <textarea className="inp min-h-[60px]" value={a.notes ?? ''} onChange={(e) => setA({ ...a, notes: e.target.value })} />
-      </Field>
+      <details className="mt-4 rounded border border-line px-3 py-2">
+        <summary className="cursor-pointer text-[12px] text-muted">Weitere Felder (Balance manuell, Kette, Copier, Tags, Notizen)</summary>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Field label="Startbalance $">
+            <NumInput value={a.startBalance} onChange={(v) => setA({ ...a, startBalance: v ?? 0 })} />
+          </Field>
+          <Field label="Aktuelle Balance $" hint="nur ohne Trades verwendet">
+            <NumInput value={a.currentBalance} onChange={(v) => setA({ ...a, currentBalance: v })} />
+          </Field>
+          <Field label="High-Water-Mark $" hint="nur ohne Trades verwendet">
+            <NumInput value={a.highWaterMark} onChange={(v) => setA({ ...a, highWaterMark: v })} />
+          </Field>
+          <Field label="Aktivierung $">
+            <NumInput value={a.cost.activationFee} onChange={(v) => setA({ ...a, cost: { ...a.cost, activationFee: v ?? 0 } })} />
+          </Field>
+          <Field label="Parent-Account (Eval → PA → Live)">
+            <Select
+              value={a.parentAccountId ?? ''}
+              onChange={(e) => setA({ ...a, parentAccountId: e.target.value || null })}
+              options={[{ value: '', label: '–' }, ...d.accounts.filter((x) => x.id !== a.id).map((x) => ({ value: x.id, label: `${x.label} (${x.type})` }))]}
+            />
+          </Field>
+          <Field label="Copier-Gruppe">
+            <Select value={a.copierGroupId ?? ''} onChange={(e) => setA({ ...a, copierGroupId: e.target.value || null })} options={[{ value: '', label: '–' }, ...d.copierGroups.map((g) => ({ value: g.id, label: g.name }))]} />
+          </Field>
+          <Field label="Tags" className="col-span-2">
+            <TagInput value={a.tags} onChange={(v) => setA({ ...a, tags: v })} />
+          </Field>
+          <Field label="Notizen" className="col-span-2 md:col-span-4">
+            <textarea className="inp min-h-[60px]" value={a.notes ?? ''} onChange={(e) => setA({ ...a, notes: e.target.value })} />
+          </Field>
+        </div>
+      </details>
+
+      {typeEdit && <ChallengeTypeForm initial={typeEdit} d={d} onClose={() => setTypeEdit(null)} onSaved={(t) => pickType(t)} />}
     </Modal>
   );
 }

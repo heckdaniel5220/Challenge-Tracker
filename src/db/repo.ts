@@ -1,10 +1,11 @@
 import { db, setMeta, uid, DATA_TABLES, ensureInstruments } from './db';
-import type { Account, CredentialFields, Direction, Firm, Instrument, Trade } from './types';
+import type { Account, ChallengeType, CredentialFields, Direction, Firm, Instrument, Trade } from './types';
 import { calcTrade, roundTurnCommission } from '../lib/calc/pnl';
 import { parseContract } from '../lib/calc/instruments';
 import { tradingDay } from '../lib/calc/time';
 import { createMasterKey, decryptJson, encryptJson, type CryptoParams } from '../lib/crypto/crypto';
 import { META_KEYS } from './settings';
+import { syncRulesFromType } from '../lib/challengeType';
 
 export interface TradeInput {
   id?: string;
@@ -105,6 +106,7 @@ export async function deleteFirmCascade(id: string): Promise<void> {
   const accounts = await db.accounts.where('firmId').equals(id).toArray();
   for (const a of accounts) await deleteAccountCascade(a.id);
   await db.cashflows.where('firmId').equals(id).delete();
+  await db.challengeTypes.where('firmId').equals(id).delete();
   await db.firms.delete(id);
 }
 
@@ -159,4 +161,24 @@ export async function clearAllData(): Promise<void> {
     }
   });
   await ensureInstruments();
+}
+
+// ---------- challenge types ----------
+/** Save a type and push its rules to all linked accounts. Returns number of updated accounts. */
+export async function saveChallengeType(ct: ChallengeType): Promise<number> {
+  return db.transaction('rw', db.challengeTypes, db.accounts, async () => {
+    await db.challengeTypes.put(ct);
+    const linked = await db.accounts.where('challengeTypeId').equals(ct.id).toArray();
+    if (linked.length) await db.accounts.bulkPut(linked.map((a) => syncRulesFromType(a, ct)));
+    return linked.length;
+  });
+}
+
+/** Delete a type; linked accounts keep their copied rules. */
+export async function deleteChallengeType(id: string): Promise<void> {
+  await db.transaction('rw', db.challengeTypes, db.accounts, async () => {
+    await db.accounts.where('challengeTypeId').equals(id).modify({ challengeTypeId: null });
+    await db.challengeTypes.filter((c) => c.nextTypeId === id).modify({ nextTypeId: null });
+    await db.challengeTypes.delete(id);
+  });
 }

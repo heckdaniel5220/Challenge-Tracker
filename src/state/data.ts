@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db } from '../db/db';
-import type { Person, Account, CashFlow, CopierGroup, Firm, FxRate, HedgeGroup, Instrument, Trade } from '../db/types';
+import type { Person, Account, ChallengeType, CashFlow, CopierGroup, Firm, FxRate, HedgeGroup, Instrument, Trade } from '../db/types';
 import { computeAccountStats, type AccountStats } from '../lib/calc/account';
 import { todayBerlin } from '../lib/calc/time';
 
@@ -16,6 +16,8 @@ export interface AppData {
   copierGroups: CopierGroup[];
   fxRates: FxRate[];
   persons: Person[];
+  challengeTypes: ChallengeType[];
+  challengeTypeById: Map<string, ChallengeType>;
   personById: Map<string, Person>;
   firmById: Map<string, Firm>;
   accountById: Map<string, Account>;
@@ -32,8 +34,9 @@ export function useData(): AppData {
   const copierGroups = useLiveQuery(() => db.copierGroups.toArray(), []);
   const fxRates = useLiveQuery(() => db.fxRates.orderBy('month').toArray(), []);
   const persons = useLiveQuery(() => db.persons.toArray(), []);
+  const challengeTypes = useLiveQuery(() => db.challengeTypes.toArray(), []);
   return useMemo(() => {
-    const ready = !!(instruments && firms && accounts && cashflows && trades && hedgeGroups && copierGroups && fxRates && persons);
+    const ready = !!(instruments && firms && accounts && cashflows && trades && hedgeGroups && copierGroups && fxRates && persons && challengeTypes);
     const f = firms ?? [];
     const a = (accounts ?? []).slice().sort((x, y) => x.label.localeCompare(y.label));
     const i = instruments ?? [];
@@ -48,12 +51,14 @@ export function useData(): AppData {
       copierGroups: copierGroups ?? [],
       fxRates: fxRates ?? [],
       persons: (persons ?? []).slice().sort((x, y) => x.name.localeCompare(y.name)),
+      challengeTypes: (challengeTypes ?? []).slice().sort((x, y) => (f.find((q) => q.id === x.firmId)?.name ?? '').localeCompare(f.find((q) => q.id === y.firmId)?.name ?? '') || x.accountSize - y.accountSize || x.name.localeCompare(y.name)),
+      challengeTypeById: new Map((challengeTypes ?? []).map((x) => [x.id, x])),
       personById: new Map((persons ?? []).map((x) => [x.id, x])),
       firmById: new Map(f.map((x) => [x.id, x])),
       accountById: new Map(a.map((x) => [x.id, x])),
       instrumentByRoot: new Map(i.map((x) => [x.root, x]))
     };
-  }, [instruments, firms, accounts, cashflows, trades, hedgeGroups, copierGroups, fxRates, persons]);
+  }, [instruments, firms, accounts, cashflows, trades, hedgeGroups, copierGroups, fxRates, persons, challengeTypes]);
 }
 
 /** Stats for all accounts (always over the full trade history – risk is a current state). */

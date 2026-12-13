@@ -98,3 +98,7 @@ src/components/    UI-Bausteine, Formulare, Charts
 - Pass-Raten zählen nur abgeschlossene Versuche (aktive Accounts ohne Ergebnis bleiben außen vor).
 - Laufende Monatskosten = Abos aktiver Accounts plus noch nicht gekündigte Abos beendeter Evals.
 - Ohne Trades werden die manuell gepflegten Felder Balance/HWM verwendet.
+
+## Challenge-Typen
+
+Regeln (Target, Drawdown-Art/-Höhe, Lock, DLL, Kontrakte, Consistency, Payout-Regeln) und Preis werden **einmal pro Firma und Plan** unter *Challenge-Typen* angelegt (neue Firma direkt im Formular möglich). Beim Account wählt man nur noch den Typ: Firma, Größe, Phase, Regeln, Preis und ein Label wie „Apex 50k Eval #3“ werden übernommen, der Kauf wird optional direkt als Cashflow gebucht. Änderungen am Typ werden auf alle verknüpften Accounts übertragen; „individuell“ löst einen Account vom Typ. Mit *Folge-Typ* (z. B. Eval → PA) erzeugt „+ Folge-Account“ den PA direkt mit den richtigen Regeln.

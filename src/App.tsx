@@ -10,6 +10,7 @@ import RiskPage from './pages/Risk';
 import AccountsPage from './pages/Accounts';
 import AccountDetail from './pages/AccountDetail';
 import FirmsPage from './pages/Firms';
+import ChallengeTypesPage from './pages/ChallengeTypes';
 import TradesPage from './pages/Trades';
 import CashflowsPage from './pages/Cashflows';
 import ImportPage from './pages/Import';
@@ -21,7 +22,7 @@ import SettingsPage from './pages/Settings';
 import PersonsPage from './pages/Persons';
 import { ensureInstruments } from './db/db';
 import { Wordmark } from './components/Logo';
-import { ArrowLeftRight, Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers } from 'lucide-react';
+import { ArrowLeftRight, Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate } from 'lucide-react';
 
 const NAV = [
   { group: 'Übersicht', items: [
@@ -31,6 +32,7 @@ const NAV = [
   ] },
   { group: 'Daten', items: [
     { to: '/accounts', label: 'Accounts', icon: Layers },
+    { to: '/challenge-types', label: 'Challenge-Typen', icon: LayoutTemplate },
     { to: '/firms', label: 'Firmen', icon: Building2 },
     { to: '/trades', label: 'Trade-Journal', icon: List },
     { to: '/cashflows', label: 'Cashflows', icon: Wallet },
@@ -120,6 +122,7 @@ function Shell() {
             <Route path="/accounts" element={<AccountsPage />} />
             <Route path="/accounts/:id" element={<AccountDetail />} />
             <Route path="/firms" element={<FirmsPage />} />
+            <Route path="/challenge-types" element={<ChallengeTypesPage />} />
             <Route path="/trades" element={<TradesPage />} />
             <Route path="/cashflows" element={<CashflowsPage />} />
             <Route path="/import" element={<ImportPage />} />

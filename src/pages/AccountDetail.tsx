@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAccountStats, useData, firmName } from '../state/data';
 import { AccountForm, newAccount } from '../components/AccountForm';
+import { applyChallengeType } from '../lib/challengeType';
 import { CashFlowForm, newCashFlow } from '../components/CashFlowForm';
 import { TradeForm } from '../components/TradeForm';
 import { CredentialsPanel } from '../components/Credentials';
@@ -76,6 +77,8 @@ export default function AccountDetail() {
               title="Folge-Account (Eval → PA → Live) anlegen"
               onClick={() => {
                 const n = newAccount(a.firmId);
+                const next = a.challengeTypeId ? d.challengeTypeById.get(d.challengeTypeById.get(a.challengeTypeId)?.nextTypeId ?? '') : undefined;
+                if (next) return setEdit({ ...applyChallengeType({ ...n, purchaseDate: n.purchaseDate }, next), personId: a.personId ?? null, label: `${a.label} ${next.type === 'PA' ? 'PA' : next.type}`, parentAccountId: a.id, platform: a.platform, accountId: '' });
                 setEdit({ ...n, personId: a.personId ?? null, label: `${a.label} ${a.type === 'Eval' ? 'PA' : 'Live'}`, type: a.type === 'Eval' ? 'PA' : 'Live', parentAccountId: a.id, accountSize: a.accountSize, startBalance: a.accountSize, platform: a.platform, rules: { ...a.rules, profitTarget: null } });
               }}
             >
@@ -127,7 +130,7 @@ export default function AccountDetail() {
 
       {tab === 'overview' && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <Card title="Regeln">
+          <Card title={`Regeln${a.challengeTypeId && d.challengeTypeById.get(a.challengeTypeId) ? ' · ' + d.challengeTypeById.get(a.challengeTypeId)!.name : ' · individuell'}`}>
             {rule('Profit-Target', m(r.profitTarget))}
             {rule('Drawdown', `${DRAWDOWN_TYPES.find((x) => x.value === r.drawdownType)?.label} ${money0(r.maxDrawdown)}`)}
             {rule('Trailing-Lock', r.trailingLock === null || r.trailingLock === undefined ? 'kein' : `Start + ${money0(r.trailingLock)} = ${money0(a.startBalance + r.trailingLock)}`)}

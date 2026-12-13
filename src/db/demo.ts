@@ -1,5 +1,5 @@
 import { db, uid } from './db';
-import type { Person, Account, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, HedgeGroup, Instrument, Trade } from './types';
+import type { Person, Account, ChallengeType, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, HedgeGroup, Instrument, Trade } from './types';
 import { buildTrade, clearAllData, type TradeInput } from './repo';
 import { addDays, todayBerlin, weekdayOf, zonedToUtc } from '../lib/calc/time';
 
@@ -109,6 +109,17 @@ export async function loadDemoData(): Promise<void> {
   const E7 = mk({ firmId: lucid.id, label: 'Lucid 50k Flex', accountId: 'LT-50F-22019', platform: 'Rithmic R|Trader', type: 'Eval', status: 'violation', rules: lucidRules, purchaseDate: days[40], cost: { price: 80, subscription: false }, tags: ['hedge'] });
   const OWN = mk({ firmId: '', label: 'Eigenkonto AMP', accountId: 'AMP-100233', platform: 'NinjaTrader', type: 'Own', status: 'active', accountSize: 25000, startBalance: 25000, rules: ownRules, purchaseDate: days[0], tags: ['hedge'] });
   const accounts = [E1, P1, E2, E3, E4, E5, E6, P2, E7, OWN];
+  const ctype = (firm: Firm, name: string, type: ChallengeType['type'], size: number, price: number, subscription: boolean, rules: AccountRules, activationFee = 0): ChallengeType => ({ id: uid(), firmId: firm.id, name, type, accountSize: size, price, subscription, activationFee, rules, nextTypeId: null, notes: '' });
+  const ctApexPa = ctype(apex, 'Apex 50k PA', 'PA', 50000, 0, false, apexRules(true), 130);
+  const ctApex50 = { ...ctype(apex, 'Apex 50k Eval', 'Eval', 50000, 167, true, apexRules(false)), nextTypeId: ctApexPa.id };
+  const ctApex100 = ctype(apex, 'Apex 100k Eval', 'Eval', 100000, 207, true, { ...apexRules(false), maxDrawdown: 3000, profitTarget: 6000 });
+  const ctTopXfa = ctype(topstep, 'Topstep 50k XFA', 'PA', 50000, 0, false, topRules(true), 149);
+  const ctTop50 = { ...ctype(topstep, 'Topstep 50k Combine', 'Eval', 50000, 49, true, topRules(false)), nextTypeId: ctTopXfa.id };
+  const ctTradeify = ctype(tradeify, 'Tradeify 50k Growth', 'Eval', 50000, 97, true, tradeifyRules);
+  const ctLucid = ctype(lucid, 'Lucid 50k Flex', 'Eval', 50000, 80, false, lucidRules);
+  const challengeTypes = [ctApex50, ctApexPa, ctApex100, ctTop50, ctTopXfa, ctTradeify, ctLucid];
+  const link: [ChallengeType, Account[]][] = [[ctApex50, [E1, E2]], [ctApexPa, [P1]], [ctApex100, [E3]], [ctTop50, [E4, E6]], [ctTopXfa, [P2]], [ctTradeify, [E5]], [ctLucid, [E7]]];
+  for (const [ct, accs] of link) for (const a of accs) a.challengeTypeId = ct.id;
   const persons: Person[] = [
     { id: uid(), name: 'Ich', notes: 'eigene Accounts', color: '#338ced' },
     { id: uid(), name: 'Max M.', email: 'max@example.com', notes: 'Bruder – Apex + Lucid', color: '#e76624' },
@@ -227,8 +238,9 @@ export async function loadDemoData(): Promise<void> {
     fx.push({ month: d.toISOString().slice(0, 7), usdEur: +(0.86 + R() * 0.06).toFixed(4) });
   }
 
-  await db.transaction('rw', [db.persons, db.firms, db.accounts, db.trades, db.cashflows, db.hedgeGroups, db.copierGroups, db.fxRates], async () => {
+  await db.transaction('rw', [db.persons, db.challengeTypes, db.firms, db.accounts, db.trades, db.cashflows, db.hedgeGroups, db.copierGroups, db.fxRates], async () => {
     await db.persons.bulkPut(persons);
+    await db.challengeTypes.bulkPut(challengeTypes);
     await db.firms.bulkPut(firms);
     await db.accounts.bulkPut(accounts);
     await db.trades.bulkPut(trades);

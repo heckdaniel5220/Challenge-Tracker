@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Person, Account, CashFlow, CopierGroup, Credential, Firm, FxRate, HedgeGroup, Instrument, MetaEntry, Trade } from './types';
+import type { Person, Account, ChallengeType, CashFlow, CopierGroup, Credential, Firm, FxRate, HedgeGroup, Instrument, MetaEntry, Trade } from './types';
 import { DEFAULT_INSTRUMENTS } from '../lib/calc/instruments';
 
 export class PropLedgerDB extends Dexie {
@@ -14,6 +14,7 @@ export class PropLedgerDB extends Dexie {
   fxRates!: Table<FxRate, string>;
   meta!: Table<MetaEntry, string>;
   persons!: Table<Person, string>;
+  challengeTypes!: Table<ChallengeType, string>;
 
   constructor(name = 'prop-ledger') {
     super(name);
@@ -59,6 +60,21 @@ export class PropLedgerDB extends Dexie {
           });
       });
 
+    // v4: challenge types (templates) – accounts reference them
+    this.version(4)
+      .stores({
+        challengeTypes: 'id, firmId',
+        accounts: 'id, firmId, personId, challengeTypeId, status, type, platform, parentAccountId, copierGroupId, *tags'
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('accounts')
+          .toCollection()
+          .modify((a: { challengeTypeId?: string | null }) => {
+            if (a.challengeTypeId === undefined) a.challengeTypeId = null;
+          });
+      });
+
     this.on('populate', (tx) => {
       tx.table('instruments').bulkAdd(DEFAULT_INSTRUMENTS);
     });
@@ -67,7 +83,7 @@ export class PropLedgerDB extends Dexie {
 
 export const db = new PropLedgerDB();
 
-export const DATA_TABLES = ['instruments', 'persons', 'firms', 'accounts', 'credentials', 'cashflows', 'trades', 'hedgeGroups', 'copierGroups', 'fxRates', 'meta'] as const;
+export const DATA_TABLES = ['instruments', 'persons', 'firms', 'challengeTypes', 'accounts', 'credentials', 'cashflows', 'trades', 'hedgeGroups', 'copierGroups', 'fxRates', 'meta'] as const;
 export type DataTable = (typeof DATA_TABLES)[number];
 
 export function uid(): string {

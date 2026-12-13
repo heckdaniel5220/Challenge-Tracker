@@ -113,6 +113,23 @@ export interface AccountRules {
   payout: PayoutRules;
 }
 
+/** Reusable template: a firm's challenge/plan, e.g. "Apex 50k Eval". Accounts pick one instead of entering rules. */
+export interface ChallengeType {
+  id: string;
+  firmId: string;
+  name: string;
+  type: AccountType;
+  accountSize: number;
+  /** List price per purchase */
+  price: number;
+  subscription: boolean;
+  activationFee?: number | null;
+  rules: AccountRules;
+  /** Type used for the follow-up account after passing (e.g. Eval → PA) */
+  nextTypeId?: string | null;
+  notes?: string;
+}
+
 export interface Person {
   id: string;
   name: string;
@@ -125,6 +142,8 @@ export interface Person {
 export interface Account {
   id: string;
   firmId: string;
+  /** Template the rules come from; rules stay a copy so calculations never depend on the template */
+  challengeTypeId?: string | null;
   /** Person the challenge is registered to */
   personId?: string | null;
   label: string;
