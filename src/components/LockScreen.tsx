@@ -31,7 +31,7 @@ export function LockScreen() {
     <div className="flex min-h-full items-center justify-center p-4">
       <form onSubmit={submit} className="card w-full max-w-sm p-6">
         <div className="mb-5 flex items-center gap-3">
-          <img src="/icon.svg" className="h-10 w-10" alt="" />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} className="h-10 w-10" alt="" />
           <div>
             <div className="text-lg font-semibold">Prop Ledger</div>
             <div className="text-xs text-muted">{setup ? 'Master-Passwort festlegen' : 'Gesperrt'}</div>

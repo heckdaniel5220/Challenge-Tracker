@@ -57,7 +57,7 @@ function Shell() {
     <div className="flex min-h-full">
       <aside className={`fixed inset-y-0 left-0 z-40 w-56 shrink-0 border-r border-line bg-panel transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center gap-2 px-4 py-4">
-          <img src="/icon.svg" className="h-7 w-7" alt="" />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} className="h-7 w-7" alt="" />
           <span className="font-semibold">Prop Ledger</span>
         </div>
         <nav className="flex flex-col gap-0.5 px-2">
