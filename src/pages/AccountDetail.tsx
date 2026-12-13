@@ -200,7 +200,7 @@ export default function AccountDetail() {
               { key: 'pnl', label: 'Netto-PnL', align: 'right', sort: (x) => x.netPnl, render: (x) => <span className={x.netPnl >= 0 ? 'text-pos' : 'text-neg'}>{money(x.netPnl)}</span> },
               { key: 'n', label: 'Trades', align: 'right', sort: (x) => x.trades, render: (x) => x.trades },
               { key: 'c', label: 'Kontrakte', align: 'right', sort: (x) => x.contracts, render: (x) => x.contracts },
-              { key: 'wd', label: 'Payout', align: 'right', render: (x) => (x.withdrawals ? <span className="text-accent">−{money(x.withdrawals)}</span> : '') },
+              { key: 'wd', label: 'Payout', align: 'right', render: (x) => (x.withdrawals ? <span className="text-warn">−{money(x.withdrawals)}</span> : '') },
               { key: 'eod', label: 'EOD-Balance', align: 'right', sort: (x) => x.eodBalance, render: (x) => money(x.eodBalance) },
               { key: 'hwm', label: 'HWM', align: 'right', render: (x) => money(x.hwm) },
               { key: 'liq', label: 'Liq.-Level', align: 'right', render: (x) => money(x.liqLevel) },
@@ -225,7 +225,7 @@ export default function AccountDetail() {
               return (
                 <div key={c.id} className="flex items-center gap-2">
                   {i > 0 && <span className="text-muted">→</span>}
-                  <Link to={`/accounts/${c.id}`} className={`card block px-3 py-2 ${c.id === a.id ? 'border-accent' : ''}`}>
+                  <Link to={`/accounts/${c.id}`} className={`card block px-3 py-2 ${c.id === a.id ? 'border-fg' : ''}`}>
                     <div className="text-sm font-medium">{c.label}</div>
                     <div className="text-xs text-muted">{typeLabel(c.type)} · <Badge tone={statusTone(c.status)}>{statusLabel(c.status)}</Badge></div>
                     <div className="num mt-1 text-xs">Kosten {money0(cost)} · Ertrag {money0(inc)} · PnL {money0(cs?.tradingPnl)}</div>

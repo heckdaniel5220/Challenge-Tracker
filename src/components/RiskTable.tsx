@@ -35,11 +35,11 @@ export function RiskTable({ stats, d }: { stats: AccountStats[]; d: AppData }) {
       label: 'Account',
       sort: (s) => s.account.label,
       render: (s) => (
-        <div>
-          <Link to={`/accounts/${s.account.id}`} className="font-medium hover:text-accent">
+        <div className="min-w-[190px]">
+          <Link to={`/accounts/${s.account.id}`} className="font-medium hover:underline underline-offset-4">
             {s.account.label}
           </Link>
-          <div className="text-[11px] text-muted">
+          <div className="whitespace-nowrap text-[11px] text-muted">
             {firmName(d, s.account.firmId)} · {s.account.type} · {s.account.rules.drawdownType.toUpperCase()}
             {s.dd.locked ? ' · locked' : ''}
           </div>
@@ -56,7 +56,7 @@ export function RiskTable({ stats, d }: { stats: AccountStats[]; d: AppData }) {
       render: (s) => (
         <div>
           <div className={s.bufferPct < 0.25 ? 'text-neg' : s.bufferPct < 0.5 ? 'text-warn' : ''}>{money0(s.distanceToLiq)}</div>
-          <div className="text-[11px] text-muted">{pct(s.bufferPct * 100, 0)} Puffer</div>
+          <div className="text-[11px] text-muted">{pct(s.bufferPct * 100, 0)}</div>
         </div>
       )
     },
@@ -136,7 +136,7 @@ export function RiskTable({ stats, d }: { stats: AccountStats[]; d: AppData }) {
               <div className="text-[11px] text-muted">netto {money0(s.payout.maxNet)}</div>
             </div>
           ) : (
-            <div className="max-w-[220px]">
+            <div className="w-[220px] whitespace-normal">
               <Badge tone="warn">nein</Badge>
               <div className="text-[11px] leading-tight text-muted">{s.payout.missing.join(' · ')}</div>
             </div>

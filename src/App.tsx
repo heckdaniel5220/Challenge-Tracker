@@ -20,21 +20,31 @@ import InstrumentsPage from './pages/Instruments';
 import SettingsPage from './pages/Settings';
 import PersonsPage from './pages/Persons';
 import { ensureInstruments } from './db/db';
+import { Wordmark } from './components/Logo';
+import { ArrowLeftRight, Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers } from 'lucide-react';
 
 const NAV = [
-  { to: '/', label: 'Dashboard', icon: '◧' },
-  { to: '/risk', label: 'Risiko', icon: '⚠' },
-  { to: '/persons', label: 'Personen', icon: '☺' },
-  { to: '/accounts', label: 'Accounts', icon: '▤' },
-  { to: '/firms', label: 'Firmen', icon: '⌂' },
-  { to: '/trades', label: 'Trade-Journal', icon: '≡' },
-  { to: '/cashflows', label: 'Cashflows', icon: '$' },
-  { to: '/import', label: 'Import', icon: '⇪' },
-  { to: '/hedges', label: 'Hedges', icon: '⇅' },
-  { to: '/copier', label: 'Copier', icon: '⧉' },
-  { to: '/subscriptions', label: 'Abos', icon: '↻' },
-  { to: '/instruments', label: 'Instrumente', icon: '⌗' },
-  { to: '/settings', label: 'Einstellungen', icon: '⚙' }
+  { group: 'Übersicht', items: [
+    { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/risk', label: 'Risiko', icon: ShieldAlert },
+    { to: '/persons', label: 'Personen', icon: Users }
+  ] },
+  { group: 'Daten', items: [
+    { to: '/accounts', label: 'Accounts', icon: Layers },
+    { to: '/firms', label: 'Firmen', icon: Building2 },
+    { to: '/trades', label: 'Trade-Journal', icon: List },
+    { to: '/cashflows', label: 'Cashflows', icon: Wallet },
+    { to: '/import', label: 'Import', icon: Upload }
+  ] },
+  { group: 'Gruppen', items: [
+    { to: '/hedges', label: 'Hedges', icon: ArrowLeftRight },
+    { to: '/copier', label: 'Copier', icon: Copy },
+    { to: '/subscriptions', label: 'Abos', icon: RefreshCw }
+  ] },
+  { group: 'System', items: [
+    { to: '/instruments', label: 'Instrumente', icon: Hash },
+    { to: '/settings', label: 'Einstellungen', icon: Settings }
+  ] }
 ];
 
 function Shell() {
@@ -55,47 +65,54 @@ function Shell() {
 
   return (
     <div className="flex min-h-full">
-      <aside className={`fixed inset-y-0 left-0 z-40 w-56 shrink-0 border-r border-line bg-panel transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="flex items-center gap-2 px-4 py-4">
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} className="h-7 w-7" alt="" />
-          <span className="font-semibold">Prop Ledger</span>
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-56 shrink-0 flex-col border-r border-line bg-bg transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex h-14 items-center border-b border-line px-4">
+          <Wordmark />
         </div>
-        <nav className="flex flex-col gap-0.5 px-2">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.to === '/'}
-              className={({ isActive }) => `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-panel2 hover:text-fg'}`}
-            >
-              <span className="w-4 text-center">{n.icon}</span>
-              {n.label}
-            </NavLink>
+        <nav className="flex-1 overflow-y-auto px-2 py-3">
+          {NAV.map((g) => (
+            <div key={g.group} className="mb-4">
+              <div className="px-2.5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted/70">{g.group}</div>
+              {g.items.map((n) => (
+                <NavLink
+                  key={n.to}
+                  to={n.to}
+                  end={n.to === '/'}
+                  className={({ isActive }) =>
+                    `relative flex items-center gap-2.5 rounded px-2.5 py-[7px] text-[13px] transition-colors ${isActive ? 'bg-panel2 text-fg before:absolute before:inset-y-1.5 before:-left-2 before:w-[2px] before:bg-fg' : 'text-muted hover:bg-panel2/60 hover:text-fg'}`
+                  }
+                >
+                  <n.icon size={15} strokeWidth={1.75} />
+                  {n.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
-        <div className="absolute bottom-0 w-full p-3">
-          <button className="btn w-full" onClick={v.lock}>
-            🔒 Sperren
+        <div className="border-t border-line p-3">
+          <button className="btn w-full justify-start text-muted hover:text-fg" onClick={v.lock}>
+            <Lock size={14} strokeWidth={1.75} /> Sperren
           </button>
         </div>
       </aside>
       {menu && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setMenu(false)} />}
       <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur lg:hidden">
-          <button className="btn btn-sm" onClick={() => setMenu(true)}>
-            ☰
+        <div className="sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-line bg-bg/90 px-3 backdrop-blur lg:hidden">
+          <button className="btn btn-sm" onClick={() => setMenu(true)} aria-label="Menü">
+            <Menu size={16} />
           </button>
-          <span className="font-semibold">Prop Ledger</span>
+          <Wordmark />
         </div>
         {backupWarn && (
-          <div className="border-b border-warn/40 bg-warn/10 px-4 py-2 text-sm text-warn">
-            {backupAge === null ? 'Noch kein Backup erstellt.' : `Letztes Backup vor ${backupAge} Tagen.`}{' '}
-            <NavLink to="/settings" className="underline">
+          <div className="flex items-center gap-2 border-b border-line px-5 py-2 text-[12px] text-muted">
+            <span className="inline-block h-1.5 w-1.5 bg-warn" />
+            {backupAge === null ? 'Noch kein Backup erstellt.' : `Letztes Backup vor ${backupAge} Tagen.`}
+            <NavLink to="/settings" className="text-fg underline decoration-line underline-offset-4 hover:decoration-fg">
               Jetzt sichern
             </NavLink>
           </div>
         )}
-        <main className="mx-auto max-w-[1600px] p-3 sm:p-5">
+        <main className="mx-auto max-w-[1640px] px-3 py-5 sm:px-6 sm:py-7">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/risk" element={<RiskPage />} />

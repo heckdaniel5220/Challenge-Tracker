@@ -37,7 +37,7 @@ export default function FirmsPage() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.f.name}</div>
-          {r.f.website && <a href={r.f.website} target="_blank" rel="noreferrer" className="text-[11px] text-accent" onClick={(e) => e.stopPropagation()}>{r.f.website.replace(/^https?:\/\//, '')}</a>}
+          {r.f.website && <a href={r.f.website} target="_blank" rel="noreferrer" className="text-[11px] text-muted hover:text-fg" onClick={(e) => e.stopPropagation()}>{r.f.website.replace(/^https?:\/\//, '')}</a>}
         </div>
       )
     },

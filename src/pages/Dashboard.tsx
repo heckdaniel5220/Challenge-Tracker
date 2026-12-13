@@ -155,7 +155,7 @@ export default function Dashboard() {
         actions={
           <div className="flex items-center gap-1 rounded-md border border-line p-0.5">
             {(['USD', 'EUR'] as const).map((c) => (
-              <button key={c} className={`rounded px-3 py-1 text-sm ${ccy === c ? 'bg-accent text-white' : 'text-muted'}`} onClick={() => updateSettings({ displayCurrency: c })}>
+              <button key={c} className={`rounded px-3 py-1 text-sm ${ccy === c ? 'bg-fg text-bg' : 'text-muted hover:text-fg'}`} onClick={() => updateSettings({ displayCurrency: c })}>
                 {c}
               </button>
             ))}
@@ -185,12 +185,12 @@ export default function Dashboard() {
       </div>
 
       {d.persons.length > 0 && (
-        <Card title="Pro Person" className="mt-4" bodyClass="p-0" actions={<Link to="/persons" className="text-xs text-accent">Personen verwalten →</Link>}>
+        <Card title="Pro Person" className="mt-4" bodyClass="p-0" actions={<Link to="/persons" className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg">Personen verwalten →</Link>}>
           <PersonTable d={d} accounts={f.accounts} cashflows={f.cashflows} trades={f.trades} stats={stats} ccy={ccy} onSelect={(pid) => patch({ personIds: [pid] })} />
         </Card>
       )}
 
-      <Card title="Risiko – aktive Accounts" className="mt-4" bodyClass="p-0" actions={<Link to="/risk" className="text-xs text-accent">Vollansicht →</Link>}>
+      <Card title="Risiko – aktive Accounts" className="mt-4" bodyClass="p-0" actions={<Link to="/risk" className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg">Vollansicht →</Link>}>
         <RiskTable stats={activeStats} d={d} />
       </Card>
 

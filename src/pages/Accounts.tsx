@@ -28,7 +28,7 @@ export default function AccountsPage() {
       sort: (a) => a.label,
       render: (a) => (
         <div>
-          <Link to={`/accounts/${a.id}`} className="font-medium hover:text-accent" onClick={(e) => e.stopPropagation()}>
+          <Link to={`/accounts/${a.id}`} className="font-medium hover:underline underline-offset-4" onClick={(e) => e.stopPropagation()}>
             {a.label}
           </Link>
           <div className="text-[11px] text-muted">{a.accountId}</div>

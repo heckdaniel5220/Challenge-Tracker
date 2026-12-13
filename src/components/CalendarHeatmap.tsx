@@ -49,7 +49,7 @@ export function CalendarHeatmap({ daily, ccy = 'USD' }: { daily: Map<string, num
                 return (
                   <div
                     key={date}
-                    className="h-[14px] w-[14px] rounded-[3px] ring-accent hover:ring-2"
+                    className="h-[14px] w-[14px] rounded-[1px] ring-fg hover:ring-1"
                     style={{ background: color(v) }}
                     onMouseEnter={() => setHover({ date, v })}
                     onMouseLeave={() => setHover(null)}

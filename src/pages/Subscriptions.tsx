@@ -30,7 +30,7 @@ export default function SubscriptionsPage() {
             {cancel.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2">
                 <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge>
-                <Link to={`/accounts/${a.id}`} className="font-medium hover:text-accent">{a.label}</Link>
+                <Link to={`/accounts/${a.id}`} className="font-medium hover:underline underline-offset-4">{a.label}</Link>
                 <span className="text-muted">({firmName(d, a.firmId)}) – {money(a.cost.subscriptionAmount)} am {next(a) ? formatDateDe(next(a)!) : '?'}</span>
                 <button className="btn btn-sm ml-auto" onClick={() => db.accounts.put({ ...a, cost: { ...a.cost, subscription: false } })}>als gekündigt markieren</button>
               </li>
@@ -44,7 +44,7 @@ export default function SubscriptionsPage() {
           rowKey={(a) => a.id}
           initialSort={{ key: 'next', dir: 'asc' }}
           columns={[
-            { key: 'acc', label: 'Account', sort: (a) => a.label, render: (a) => <Link to={`/accounts/${a.id}`} className="hover:text-accent">{a.label}</Link> },
+            { key: 'acc', label: 'Account', sort: (a) => a.label, render: (a) => <Link to={`/accounts/${a.id}`} className="hover:underline underline-offset-4">{a.label}</Link> },
             { key: 'firm', label: 'Firma', sort: (a) => firmName(d, a.firmId), render: (a) => firmName(d, a.firmId) },
             { key: 'status', label: 'Status', render: (a) => <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge> },
             { key: 'amt', label: 'Betrag', align: 'right', sort: (a) => a.cost.subscriptionAmount, render: (a) => money(a.cost.subscriptionAmount) },

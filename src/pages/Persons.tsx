@@ -78,7 +78,7 @@ export default function PersonsPage() {
                     return (
                       <tr key={a.id}>
                         <td>
-                          <Link to={`/accounts/${a.id}`} className="font-medium hover:text-accent">{a.label}</Link>
+                          <Link to={`/accounts/${a.id}`} className="font-medium hover:underline underline-offset-4">{a.label}</Link>
                           <div className="text-[11px] text-muted">{firmName(d, a.firmId)} · {a.accountId}</div>
                         </td>
                         <td className="text-xs">{typeLabel(a.type)} {kUsd(a.accountSize)}</td>

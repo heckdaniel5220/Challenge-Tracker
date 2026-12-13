@@ -1,31 +1,39 @@
+@import '@fontsource/geist-sans/400.css';
+@import '@fontsource/geist-sans/500.css';
+@import '@fontsource/geist-sans/600.css';
+@import '@fontsource/geist-mono/400.css';
+@import '@fontsource/geist-mono/500.css';
+@import '@fontsource/geist-mono/600.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Monochrome terminal look: true black, hairlines, white as the only accent; green/red only for PnL */
 :root {
-  --bg: 11 15 23;
-  --panel: 18 24 38;
-  --panel2: 24 32 51;
-  --line: 36 48 73;
-  --fg: 226 232 240;
-  --muted: 139 151 176;
-  --accent: 79 140 255;
-  --pos: 34 197 94;
-  --neg: 239 68 68;
-  --warn: 245 158 11;
+  --bg: 0 0 0;
+  --panel: 9 9 9;
+  --panel2: 20 20 20;
+  --line: 34 34 34;
+  --fg: 236 236 236;
+  --muted: 120 120 120;
+  --accent: 245 245 245;
+  --pos: 52 211 120;
+  --neg: 255 77 79;
+  --warn: 245 165 36;
   color-scheme: dark;
 }
 html.light {
-  --bg: 244 246 250;
+  --bg: 250 250 250;
   --panel: 255 255 255;
-  --panel2: 238 241 247;
-  --line: 214 220 232;
-  --fg: 20 27 41;
-  --muted: 96 108 132;
-  --accent: 37 99 235;
-  --pos: 22 163 74;
+  --panel2: 242 242 242;
+  --line: 226 226 226;
+  --fg: 10 10 10;
+  --muted: 110 110 110;
+  --accent: 10 10 10;
+  --pos: 0 150 80;
   --neg: 220 38 38;
-  --warn: 217 119 6;
+  --warn: 190 110 0;
   color-scheme: light;
 }
 
@@ -35,46 +43,82 @@ body,
   height: 100%;
 }
 body {
-  @apply bg-bg text-fg antialiased;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 14px;
+  @apply bg-bg font-sans text-fg antialiased;
+  font-size: 13.5px;
+  letter-spacing: -0.005em;
+}
+::selection {
+  background: rgb(var(--fg));
+  color: rgb(var(--bg));
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--line));
+  border-radius: 0;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 .num {
+  @apply font-mono;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 .inp {
-  @apply w-full rounded-md border border-line bg-panel2 px-2.5 py-1.5 text-sm text-fg outline-none placeholder:text-muted/60 focus:border-accent;
+  @apply w-full rounded border border-line bg-bg px-2.5 py-1.5 text-[13px] text-fg outline-none transition-colors placeholder:text-muted/70 hover:border-muted/60 focus:border-fg;
+}
+.inp:disabled {
+  @apply opacity-40;
 }
 select.inp {
   @apply pr-7;
 }
+input[type='date'].inp,
+input[type='datetime-local'].inp,
+input[type='month'].inp {
+  color-scheme: dark;
+}
+html.light input[type='date'].inp,
+html.light input[type='datetime-local'].inp,
+html.light input[type='month'].inp {
+  color-scheme: light;
+}
 .btn {
-  @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel2 px-3 py-1.5 text-sm font-medium text-fg transition hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded border border-line bg-transparent px-3 py-1.5 text-[13px] font-medium text-fg transition-colors hover:border-fg/60 hover:bg-panel2 disabled:cursor-not-allowed disabled:opacity-40;
 }
 .btn-primary {
-  @apply border-accent bg-accent text-white hover:bg-accent/90;
+  @apply border-fg bg-fg text-bg hover:bg-fg/85 hover:text-bg;
 }
 .btn-danger {
-  @apply border-neg/60 bg-neg/10 text-neg hover:bg-neg/20;
+  @apply border-neg/40 text-neg hover:border-neg hover:bg-neg/10;
 }
 .btn-sm {
   @apply px-2 py-1 text-xs;
 }
 .card {
-  @apply rounded-xl border border-line bg-panel;
+  @apply rounded-md border border-line bg-panel;
 }
 .tbl {
-  @apply w-full border-collapse text-sm;
+  @apply w-full border-collapse text-[13px];
 }
 .tbl th {
-  @apply sticky top-0 z-[1] border-b border-line bg-panel px-2.5 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted;
+  @apply sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-panel px-3 py-2 text-left font-mono text-[10.5px] font-normal uppercase tracking-wider text-muted;
 }
 .tbl td {
-  @apply border-b border-line/60 px-2.5 py-1.5 align-middle;
+  @apply whitespace-nowrap border-b border-line/70 px-3 py-2 align-middle;
+}
+.tbl tbody tr:last-child td {
+  @apply border-b-0;
 }
 .tbl tbody tr:hover td {
-  @apply bg-panel2/60;
+  @apply bg-panel2/70;
 }
 .lbl {
-  @apply mb-1 block text-xs font-medium text-muted;
+  @apply mb-1 block font-mono text-[10.5px] uppercase tracking-wider text-muted;
+}
+input[type='checkbox'] {
+  accent-color: rgb(var(--fg));
 }

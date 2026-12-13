@@ -5,8 +5,8 @@ export function Card({ title, actions, children, className = '', bodyClass = 'p-
   return (
     <section className={`card ${className}`}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-          <h2 className="text-sm font-semibold">{title}</h2>
+        <header className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
+          <h2 className="text-[13px] font-medium tracking-tight">{title}</h2>
           <div className="flex flex-wrap items-center gap-2">{actions}</div>
         </header>
       )}
@@ -17,10 +17,10 @@ export function Card({ title, actions, children, className = '', bodyClass = 'p-
 
 export function PageHeader({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
       <div>
-        <h1 className="text-xl font-semibold">{title}</h1>
-        {sub && <div className="mt-0.5 text-sm text-muted">{sub}</div>}
+        <h1 className="text-[26px] font-semibold leading-none tracking-[-0.03em]">{title}</h1>
+        {sub && <div className="mt-2 text-[13px] text-muted">{sub}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-2">{actions}</div>
     </div>
@@ -82,14 +82,14 @@ export function MultiSelect({ options, value, onChange, placeholder }: { options
   const label = value.length === 0 ? placeholder : value.length === 1 ? options.find((o) => o.value === value[0])?.label ?? value[0] : `${placeholder}: ${value.length}`;
   return (
     <div className="relative">
-      <button type="button" className={`inp flex items-center justify-between gap-2 text-left ${value.length ? 'border-accent/70' : ''}`} onClick={() => setOpen(!open)}>
+      <button type="button" className={`inp flex items-center justify-between gap-2 text-left ${value.length ? '!border-fg' : ''}`} onClick={() => setOpen(!open)}>
         <span className={`truncate ${value.length ? '' : 'text-muted'}`}>{label}</span>
         <span className="text-muted">▾</span>
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="absolute z-30 mt-1 max-h-72 min-w-full overflow-auto rounded-md border border-line bg-panel p-1 shadow-xl">
+          <div className="absolute z-30 mt-1 max-h-72 min-w-full overflow-auto rounded border border-line bg-panel p-1 shadow-[0_12px_40px_rgba(0,0,0,.6)]">
             {options.length === 0 && <div className="px-2 py-1 text-xs text-muted">keine Optionen</div>}
             {options.map((o) => (
               <label key={o.value} className="flex cursor-pointer items-center gap-2 whitespace-nowrap rounded px-2 py-1 text-sm hover:bg-panel2">
@@ -117,10 +117,10 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
   }, [onClose]);
   const w = wide === 'xl' ? 'max-w-6xl' : wide ? 'max-w-4xl' : 'max-w-lg';
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-2 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`card my-4 w-full ${w} shadow-2xl`}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/75 p-2 backdrop-blur-[2px] sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`card my-4 w-full ${w} shadow-[0_24px_80px_rgba(0,0,0,.8)]`}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h3 className="font-semibold">{title}</h3>
+          <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
           <button className="text-muted hover:text-fg" onClick={onClose} aria-label="Schließen">
             ✕
           </button>
@@ -138,14 +138,14 @@ export function Money({ v, ccy = 'USD', colored = false, digits = 2, className =
 
 export function Badge({ children, tone = 'default', title }: { children: ReactNode; tone?: 'default' | 'pos' | 'neg' | 'warn' | 'accent'; title?: string }) {
   const map = {
-    default: 'border-line bg-panel2 text-muted',
-    pos: 'border-pos/40 bg-pos/10 text-pos',
-    neg: 'border-neg/40 bg-neg/10 text-neg',
-    warn: 'border-warn/40 bg-warn/10 text-warn',
-    accent: 'border-accent/40 bg-accent/10 text-accent'
+    default: 'border-line text-muted',
+    pos: 'border-pos/35 text-pos',
+    neg: 'border-neg/35 text-neg',
+    warn: 'border-warn/35 text-warn',
+    accent: 'border-fg/30 text-fg'
   };
   return (
-    <span title={title} className={`inline-flex items-center whitespace-nowrap rounded border px-1.5 py-0.5 text-[11px] font-medium ${map[tone]}`}>
+    <span title={title} className={`inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 py-px font-mono text-[10.5px] uppercase tracking-wide ${map[tone]}`}>
       {children}
     </span>
   );
@@ -154,10 +154,10 @@ export function Badge({ children, tone = 'default', title }: { children: ReactNo
 export function Kpi({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'pos' | 'neg' | 'warn' }) {
   const c = tone === 'pos' ? 'text-pos' : tone === 'neg' ? 'text-neg' : tone === 'warn' ? 'text-warn' : '';
   return (
-    <div className="card px-4 py-3">
-      <div className="text-xs font-medium text-muted">{label}</div>
-      <div className={`num mt-1 text-xl font-semibold ${c}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
+    <div className="card px-4 py-3.5">
+      <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted">{label}</div>
+      <div className={`num mt-2 text-[22px] font-medium leading-none ${c}`}>{value}</div>
+      {sub && <div className="mt-2 text-[11.5px] leading-snug text-muted">{sub}</div>}
     </div>
   );
 }
@@ -168,9 +168,9 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Progress({ value, tone = 'accent' }: { value: number | null; tone?: 'accent' | 'pos' | 'neg' | 'warn' }) {
   const v = Math.max(0, Math.min(100, value ?? 0));
-  const bg = { accent: 'bg-accent', pos: 'bg-pos', neg: 'bg-neg', warn: 'bg-warn' }[tone];
+  const bg = { accent: 'bg-fg', pos: 'bg-pos', neg: 'bg-neg', warn: 'bg-warn' }[tone];
   return (
-    <div className="h-1.5 w-full min-w-[60px] overflow-hidden rounded bg-panel2">
+    <div className="h-1 w-full min-w-[60px] overflow-hidden bg-line">
       <div className={`h-full ${bg}`} style={{ width: `${v}%` }} />
     </div>
   );
@@ -271,7 +271,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { valu
       {tabs.map((t) => (
         <button
           key={t.value}
-          className={`-mb-px border-b-2 px-3 py-2 text-sm ${value === t.value ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
+          className={`-mb-px border-b px-3 py-2.5 text-[13px] ${value === t.value ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg'}`}
           onClick={() => onChange(t.value)}
         >
           {t.label}
@@ -294,7 +294,7 @@ export function TagInput({ value, onChange }: { value: string[]; onChange: (v: s
   return (
     <div className="inp flex flex-wrap items-center gap-1 py-1">
       {value.map((t) => (
-        <span key={t} className="inline-flex items-center gap-1 rounded bg-accent/15 px-1.5 py-0.5 text-xs text-accent">
+        <span key={t} className="inline-flex items-center gap-1 rounded-sm border border-line px-1.5 py-0.5 text-xs">
           {t}
           <button type="button" onClick={() => onChange(value.filter((x) => x !== t))}>
             ×

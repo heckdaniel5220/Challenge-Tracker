@@ -28,8 +28,8 @@ export function FilterBar({ d, show }: { d: AppData; show?: ('date' | 'person' |
       {s.has('instrument') && <MultiSelect placeholder="Instrument" value={f.instruments} onChange={(v) => patch({ instruments: v })} options={d.instruments.map((i) => ({ value: i.root, label: i.root }))} />}
       {s.has('tags') && <MultiSelect placeholder="Tags" value={f.tags} onChange={(v) => patch({ tags: v })} options={tags.map((t) => ({ value: t, label: t }))} />}
       {s.has('copier') && <MultiSelect placeholder="Copier" value={f.copierGroupIds} onChange={(v) => patch({ copierGroupIds: v })} options={d.copierGroups.map((g) => ({ value: g.id, label: g.name }))} />}
-      <button className="btn" disabled={!filtersActive(f)} onClick={reset}>
-        Filter zurücksetzen
+      <button className="btn whitespace-nowrap" disabled={!filtersActive(f)} onClick={reset} title="Filter zurücksetzen">
+        Reset
       </button>
     </div>
   );

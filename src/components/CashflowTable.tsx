@@ -22,7 +22,7 @@ export function CashflowTable({ rows, d, onEdit }: { rows: CashFlow[]; d: AppDat
       render: (c) => <span className={isIncome(c.type) ? 'text-pos' : 'text-neg'}>{money(isIncome(c.type) ? c.amount : -c.amount, c.currency === 'EUR' ? 'EUR' : 'USD')}</span>
     },
     { key: 'eur', label: 'EUR', align: 'right', sort: (c) => cashflowEur(c, d.fxRates), render: (c) => <span title={c.eurAmount ? 'manuell' : `Kurs ${rateFor(c.date, d.fxRates) ?? '–'}`}>{money(cashflowEur(c, d.fxRates), 'EUR')}{c.eurAmount ? ' ✎' : ''}</span> },
-    { key: 'notes', label: 'Notiz', render: (c) => <span className="text-xs text-muted">{c.notes}</span> },
+    { key: 'notes', label: 'Notiz', render: (c) => <span className="block max-w-[280px] truncate text-xs text-muted" title={c.notes}>{c.notes}</span> },
     {
       key: 'del',
       label: '',

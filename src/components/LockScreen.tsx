@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useVault } from '../state/vault';
+import { Wordmark } from './Logo';
 
 export function LockScreen() {
   const v = useVault();
@@ -29,13 +30,11 @@ export function LockScreen() {
 
   return (
     <div className="flex min-h-full items-center justify-center p-4">
-      <form onSubmit={submit} className="card w-full max-w-sm p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} className="h-10 w-10" alt="" />
-          <div>
-            <div className="text-lg font-semibold">Prop Ledger</div>
-            <div className="text-xs text-muted">{setup ? 'Master-Passwort festlegen' : 'Gesperrt'}</div>
-          </div>
+      <form onSubmit={submit} className="card w-full max-w-sm p-7">
+        <div className="mb-8">
+          <Wordmark />
+          <div className="mt-8 text-[26px] font-semibold leading-none tracking-[-0.03em]">{setup ? 'Master-Passwort festlegen' : 'Gesperrt'}</div>
+          <div className="mt-2 text-[13px] text-muted">{setup ? 'Einmalig für diesen Browser.' : 'Master-Passwort eingeben, um fortzufahren.'}</div>
         </div>
         {setup && (
           <p className="mb-4 text-xs text-muted">
