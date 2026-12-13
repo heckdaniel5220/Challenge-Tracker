@@ -1,0 +1,35 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { db } from './db';
+import { loadDemoData } from './demo';
+import { clearAllData } from './repo';
+import { exportBackupString, parseBackup, restoreBackup } from './backup';
+
+describe('demo data & backup (IndexedDB)', () => {
+  it('creates the specified demo set', async () => {
+    await loadDemoData();
+    expect(await db.firms.count()).toBe(4);
+    expect(await db.accounts.count()).toBe(10);
+    expect(await db.trades.count()).toBe(120);
+    expect(await db.hedgeGroups.count()).toBe(2);
+    expect(await db.copierGroups.count()).toBe(1);
+    const copierId = (await db.copierGroups.toArray())[0].id;
+    expect(await db.accounts.where('copierGroupId').equals(copierId).count()).toBe(3);
+    const roots = new Set((await db.trades.toArray()).map((t) => t.rootSymbol));
+    expect([...roots].every((r) => ['NQ', 'MNQ', 'ES', 'MES'].includes(r))).toBe(true);
+    expect((await db.accounts.toArray()).filter((a) => a.type === 'Own')).toHaveLength(1);
+    expect(await db.instruments.count()).toBe(12);
+  });
+
+  it('round-trips an encrypted backup (overwrite) and merges', async () => {
+    const text = await exportBackupString('pw');
+    expect(text).toContain('prop-ledger-encrypted-backup');
+    await clearAllData();
+    expect(await db.trades.count()).toBe(0);
+    const file = await parseBackup(text, 'pw');
+    await restoreBackup(file, 'overwrite');
+    expect(await db.trades.count()).toBe(120);
+    await restoreBackup(file, 'merge');
+    expect(await db.trades.count()).toBe(120);
+  }, 60000);
+});
