@@ -84,9 +84,9 @@ export interface AccountCost {
   price: number;
   discountCode?: string;
   subscription: boolean;
-  subscriptionAmount?: number;
-  billingDay?: number; // 1..31
-  activationFee?: number;
+  subscriptionAmount?: number | null;
+  billingDay?: number | null; // 1..31
+  activationFee?: number | null;
 }
 
 export interface PayoutRules {

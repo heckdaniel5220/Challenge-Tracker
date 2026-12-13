@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { db } from './db';
 import { loadDemoData } from './demo';
-import { clearAllData } from './repo';
+import { changeMasterPassword, clearAllData, loadCredential, saveCredential, setCryptoParams } from './repo';
+import { createMasterKey, unlockMasterKey } from '../lib/crypto/crypto';
 import { exportBackupString, parseBackup, restoreBackup } from './backup';
 
 describe('demo data & backup (IndexedDB)', () => {
@@ -31,5 +32,19 @@ describe('demo data & backup (IndexedDB)', () => {
     expect(await db.trades.count()).toBe(120);
     await restoreBackup(file, 'merge');
     expect(await db.trades.count()).toBe(120);
+  }, 60000);
+
+  it('re-encrypts credentials on master password change', async () => {
+    const { key, params } = await createMasterKey('old-password', 1000);
+    await setCryptoParams(params);
+    await saveCredential(key, 'acc-1', { platformLogin: 'me', platformPassword: 's3cret' });
+    const before = (await db.credentials.toArray())[0].data.ct;
+    const newKey = await changeMasterPassword(key, 'new-password');
+    expect((await db.credentials.toArray())[0].data.ct).not.toBe(before);
+    expect(await loadCredential(newKey, 'acc-1')).toEqual({ platformLogin: 'me', platformPassword: 's3cret' });
+    await expect(loadCredential(key, 'acc-1')).rejects.toBeTruthy();
+    const p = (await db.meta.get('crypto'))!.value as Parameters<typeof unlockMasterKey>[1];
+    expect(p.iterations).toBe(600000);
+    expect(await unlockMasterKey('new-password', p)).not.toBeNull();
   }, 60000);
 });

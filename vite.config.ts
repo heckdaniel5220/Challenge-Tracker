@@ -29,5 +29,12 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,ico}'], maximumFileSizeToCacheInBytes: 5_000_000 }
     })
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: { react: ['react', 'react-dom', 'react-router-dom'], charts: ['recharts'], data: ['dexie', 'dexie-react-hooks', 'papaparse'] }
+      }
+    }
+  },
   test: { environment: 'node', include: ['src/**/*.test.ts'] }
 });

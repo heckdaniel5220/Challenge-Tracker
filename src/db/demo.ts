@@ -159,7 +159,7 @@ export async function loadDemoData(): Promise<void> {
   });
 
   // --- hedge groups (4 trades)
-  const hg1: HedgeGroup = { id: uid(), name: 'Lucid vs. Eigenkonto NQ', goal: 'Lucid-Eval bestehen, Eigenkonto opfern', notes: 'NQ 1 Long gegen 10 MNQ Short', outcomes: { [E7.id]: 'failed', [OWN.id]: 'passed' }, closed: true, createdAt: new Date().toISOString() };
+  const hg1: HedgeGroup = { id: uid(), name: 'Lucid vs. Eigenkonto NQ', goal: 'Lucid-Eval bestehen, Verlust über Eigenkonto absichern', notes: 'NQ 1 Long gegen 10 MNQ Short', outcomes: { [E7.id]: 'failed', [OWN.id]: 'passed' }, closed: true, createdAt: new Date().toISOString() };
   const hg2: HedgeGroup = { id: uid(), name: 'Apex PA vs. Apex Eval #2 ES', goal: 'Eval #2 opfern, PA-Buffer aufbauen', notes: '', outcomes: { [P1.id]: 'passed', [E2.id]: 'failed' }, closed: true, createdAt: new Date().toISOString() };
   {
     const day = days[45];
@@ -175,9 +175,9 @@ export async function loadDemoData(): Promise<void> {
   // --- regular trades: 72
   const plan: { acc: Account; n: number; roots: string[]; drift: number; contracts: number; from: number; to: number }[] = [
     { acc: E1, n: 10, roots: ['NQ', 'MNQ'], drift: 9, contracts: 1, from: 1, to: 11 },
-    { acc: P1, n: 25, roots: ['NQ', 'MNQ'], drift: 5, contracts: 1, from: 13, to: 69 },
+    { acc: P1, n: 25, roots: ['NQ', 'MNQ'], drift: 11, contracts: 1, from: 13, to: 69 },
     { acc: E6, n: 10, roots: ['ES', 'MES'], drift: 10, contracts: 2, from: 3, to: 15 },
-    { acc: P2, n: 20, roots: ['ES', 'MES', 'MNQ'], drift: 4, contracts: 2, from: 17, to: 69 },
+    { acc: P2, n: 20, roots: ['ES', 'MES', 'MNQ'], drift: 9, contracts: 2, from: 17, to: 69 },
     { acc: OWN, n: 7, roots: ['MES', 'MNQ'], drift: 2, contracts: 2, from: 5, to: 69 }
   ];
   for (const p of plan) {
@@ -205,9 +205,9 @@ export async function loadDemoData(): Promise<void> {
     cf(days[40], lucid, 'Eval-Kauf', 80, E7),
     cf(days[40], lucid, 'Datenfeed-Gebühr', 7, E7, 'CME Non-Pro'),
     cf(days[45], lucid, 'Refund', 20, E7, 'Kulanz'),
-    cf(days[38], apex, 'Payout', 1500, P1, '1. Payout'),
-    cf(days[60], apex, 'Payout', 1200, P1, '2. Payout'),
-    cf(days[50], topstep, 'Payout', 1800, P2, '1. Payout')
+    cf(days[38], apex, 'Payout', 1000, P1, '1. Payout'),
+    cf(days[60], apex, 'Payout', 800, P1, '2. Payout'),
+    cf(days[50], topstep, 'Payout', 900, P2, '1. Payout')
   ];
 
   // FX rates for the last 8 months

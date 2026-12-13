@@ -18,11 +18,15 @@ export interface BalanceEvent {
   mfe?: number | null;
   /** max adverse excursion in $ (positive) – used for liquidation checks */
   mae?: number | null;
+  /** Payout/withdrawal: lowers the balance, never raises the HWM, is not a trade and not part of the day's trading PnL */
+  withdrawal?: boolean;
 }
 
 export interface DayRow {
   sessionDate: string;
+  /** trading PnL of the day (withdrawals excluded) */
   netPnl: number;
+  withdrawals: number;
   trades: number;
   contracts: number;
   startBalance: number;
@@ -82,9 +86,17 @@ export function simulateDrawdown(startBalance: number, rules: DrawdownRules, eve
     let trades = 0;
     let contracts = 0;
     let dayBreached = false;
+    let withdrawals = 0;
     while (i < sorted.length && sorted[i].sessionDate === date) {
       const e = sorted[i];
       const before = balance;
+      if (e.withdrawal) {
+        withdrawals += Math.abs(e.netPnl);
+        balance = round2(before - Math.abs(e.netPnl));
+        minBal = Math.min(minBal, balance);
+        i++;
+        continue;
+      }
       const low = before - Math.max(0, e.mae ?? 0);
       if (rules.type === 'intraday') {
         const peak = before + Math.max(0, e.mfe ?? 0);
@@ -105,11 +117,12 @@ export function simulateDrawdown(startBalance: number, rules: DrawdownRules, eve
       i++;
     }
     if (rules.type === 'eod') {
-      hwm = Math.max(hwm, balance);
+      // trading EOD balance (before same-day withdrawals) sets the HWM
+      hwm = Math.max(hwm, balance + withdrawals);
       liq = liquidationLevel(startBalance, hwm, rules);
     }
-    const dayPnl = round2(balance - dayStart);
-    const dllBreached = dll !== null && dll > 0 && minBal - dayStart <= -dll + 1e-9;
+    const dayPnl = round2(balance - dayStart + withdrawals);
+    const dllBreached = dll !== null && dll > 0 && trades > 0 && minBal + withdrawals - dayStart <= -dll + 1e-9;
     if (dllBreached) dllBreachDates.push(date);
     if (dayBreached && !breached) {
       breached = true;
@@ -118,6 +131,7 @@ export function simulateDrawdown(startBalance: number, rules: DrawdownRules, eve
     days.push({
       sessionDate: date,
       netPnl: dayPnl,
+      withdrawals: round2(withdrawals),
       trades,
       contracts,
       startBalance: round2(dayStart),

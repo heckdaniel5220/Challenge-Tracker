@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAccountStats, useData, firmName } from '../state/data';
+import { useFiltered } from '../state/filters';
+import { FilterBar } from '../components/FilterBar';
+import { AccountForm, newAccount } from '../components/AccountForm';
+import { Badge, Card, DataTable, PageHeader, statusTone, type Column } from '../components/ui';
+import { ACCOUNT_STATUSES, ACCOUNT_TYPES, type Account } from '../db/types';
+import { money0, kUsd } from '../lib/format';
+import { formatDateDe } from '../lib/calc/time';
+
+export const statusLabel = (s: string) => ACCOUNT_STATUSES.find((x) => x.value === s)?.label ?? s;
+export const typeLabel = (s: string) => ACCOUNT_TYPES.find((x) => x.value === s)?.label ?? s;
+
+export default function AccountsPage() {
+  const d = useData();
+  const stats = useAccountStats(d);
+  const f = useFiltered(d);
+  const nav = useNavigate();
+  const [edit, setEdit] = useState<Account | null>(null);
+  const cost = (id: string) => d.cashflows.filter((c) => c.accountId === id && c.type !== 'Payout' && c.type !== 'Refund').reduce((s, c) => s + c.amount, 0);
+  const paid = (id: string) => d.cashflows.filter((c) => c.accountId === id && c.type === 'Payout').reduce((s, c) => s + c.amount, 0);
+  const cols: Column<Account>[] = [
+    {
+      key: 'label',
+      label: 'Account',
+      sort: (a) => a.label,
+      render: (a) => (
+        <div>
+          <Link to={`/accounts/${a.id}`} className="font-medium hover:text-accent" onClick={(e) => e.stopPropagation()}>
+            {a.label}
+          </Link>
+          <div className="text-[11px] text-muted">{a.accountId}</div>
+        </div>
+      )
+    },
+    { key: 'firm', label: 'Firma', sort: (a) => firmName(d, a.firmId), render: (a) => firmName(d, a.firmId) },
+    { key: 'type', label: 'Typ', sort: (a) => a.type, render: (a) => typeLabel(a.type) },
+    { key: 'status', label: 'Status', sort: (a) => a.status, render: (a) => <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge> },
+    { key: 'size', label: 'Größe', align: 'right', sort: (a) => a.accountSize, render: (a) => kUsd(a.accountSize) },
+    { key: 'platform', label: 'Plattform', sort: (a) => a.platform, render: (a) => <span className="text-xs">{a.platform}</span> },
+    { key: 'bal', label: 'Balance', align: 'right', sort: (a) => stats.get(a.id)?.balance, render: (a) => money0(stats.get(a.id)?.balance) },
+    { key: 'pnl', label: 'Trading-PnL', align: 'right', sort: (a) => stats.get(a.id)?.tradingPnl, render: (a) => <span className={(stats.get(a.id)?.tradingPnl ?? 0) >= 0 ? 'text-pos' : 'text-neg'}>{money0(stats.get(a.id)?.tradingPnl)}</span> },
+    { key: 'cost', label: 'Kosten', align: 'right', sort: (a) => cost(a.id), render: (a) => money0(cost(a.id)) },
+    { key: 'paid', label: 'Payouts', align: 'right', sort: (a) => paid(a.id), render: (a) => money0(paid(a.id)) },
+    { key: 'trades', label: 'Trades', align: 'right', sort: (a) => stats.get(a.id)?.tradeCount, render: (a) => stats.get(a.id)?.tradeCount ?? 0 },
+    { key: 'date', label: 'Kauf', sort: (a) => a.purchaseDate, render: (a) => <span className="text-xs">{formatDateDe(a.purchaseDate)}</span> },
+    { key: 'tags', label: 'Tags', render: (a) => <div className="flex flex-wrap gap-1">{a.tags.map((t) => <Badge key={t}>{t}</Badge>)}</div> }
+  ];
+  return (
+    <div>
+      <PageHeader
+        title="Accounts"
+        sub={`${f.accounts.length} von ${d.accounts.length}`}
+        actions={
+          <button className="btn btn-primary" onClick={() => setEdit(newAccount(d.firms[0]?.id ?? ''))}>
+            + Account
+          </button>
+        }
+      />
+      <FilterBar d={d} show={['firm', 'status', 'type', 'platform', 'tags', 'copier']} />
+      <Card bodyClass="p-0">
+        <DataTable rows={f.accounts} columns={cols} rowKey={(a) => a.id} onRowClick={(a) => nav(`/accounts/${a.id}`)} initialSort={{ key: 'date', dir: 'desc' }} />
+      </Card>
+      {edit && <AccountForm initial={edit} d={d} onClose={() => setEdit(null)} />}
+    </div>
+  );
+}

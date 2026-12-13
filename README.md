@@ -1,1 +1,99 @@
-# Challenge-Tracker
+# Prop Ledger
+
+Lokale Web-App zum Tracken von **Futures**-Prop-Firm-Challenges (Topstep, Apex, Lucid, Tradeify, Take Profit Trader, MyFundedFutures, Bulenox, Earn2Trade, Alpha Futures, FundedNext Futures …). Ein Nutzer, kein Backend, keine Cloud: alle Daten liegen in IndexedDB im Browser. Zugangsdaten sind mit einem Master-Passwort verschlüsselt (PBKDF2-SHA256 600.000 Iterationen → AES-GCM-256, Schlüssel nur im Speicher, Auto-Lock).
+
+Stack: Vite · React 18 · TypeScript · Tailwind · Dexie (IndexedDB) · Recharts · Web Crypto · PWA (vite-plugin-pwa) · Vitest.
+
+## Setup unter ChromeOS (Linux-Container / Crostini)
+
+1. **Linux aktivieren**: Einstellungen → Erweitert → Entwickler → *Linux-Entwicklungsumgebung* → Aktivieren (≥ 10 GB Speicher empfohlen).
+2. **Node.js 22 LTS installieren** (Debian-Repo ist zu alt, daher nvm):
+
+   ```bash
+   sudo apt update && sudo apt install -y curl git
+   ```
+
+   ```bash
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+   ```
+
+   Terminal neu öffnen, dann:
+
+   ```bash
+   nvm install 22 && node -v
+   ```
+
+3. **Projekt holen und Abhängigkeiten installieren**:
+
+   ```bash
+   git clone <repo-url> prop-ledger && cd prop-ledger
+   ```
+
+   ```bash
+   npm install
+   ```
+
+4. **Entwicklungsserver**:
+
+   ```bash
+   npm run dev
+   ```
+
+   Öffnen in Chrome unter `http://localhost:5173` (ChromeOS leitet `localhost` aus dem Container automatisch an den Browser weiter; ggf. unter Linux-Einstellungen → *Portweiterleitung* den Port 5173 freigeben).
+
+5. **Produktions-Build + Preview** (empfohlen für den Alltag, Service Worker aktiv):
+
+   ```bash
+   npm run build && npm run preview
+   ```
+
+   Läuft unter `http://localhost:4173`.
+
+6. **Als PWA installieren**: Im Chrome-Tab mit der Preview-URL rechts in der Adressleiste auf das Installieren-Symbol (Monitor mit Pfeil) klicken oder Menü ⋮ → *Streamen, speichern und teilen* → *Seite als App installieren*. Die App läuft danach in eigenem Fenster und offline. Hinweis: Die IndexedDB gehört zum Origin (`localhost:4173`) – immer denselben Port verwenden, sonst sieht die App eine leere Datenbank.
+
+**Tests**:
+
+```bash
+npm test
+```
+
+## Erster Start
+
+1. Master-Passwort festlegen (≥ 8 Zeichen). Es wird nirgends gespeichert; ohne Passwort sind die Zugangsdaten nicht wiederherstellbar, alle anderen Daten schon.
+2. Optional: Dashboard → **Demo-Daten laden** (4 Firmen, 10 Accounts inkl. 1 Eigenkonto, 1 Copier-Gruppe mit 3 Accounts, 120 Trades auf NQ/MNQ/ES/MES, 2 Hedge-Gruppen). **Einstellungen → Alle Daten löschen** setzt alles zurück (Master-Passwort bleibt).
+3. EUR-Kurse pro Monat unter Einstellungen pflegen (EUR je 1 USD).
+
+## Funktionen
+
+- **Firmen, Accounts, Cashflows, Trades** (CRUD), Kette Eval → PA → Live über `parentAccountId`, Tags, Copier-Gruppen.
+- **Instrumente** (NQ, MNQ, ES, MES, YM, MYM, RTY, M2K, CL, MCL, GC, MGC vorbelegt, editierbar, erweiterbar). Kontraktmonate (`NQH27`, `MNQZ6`, `NQ 03-27`, `CON.F.US.MNQ.Z26`, `/MESH27`, `F.US.ENQH25`) werden auf das Root-Symbol gemappt.
+- **Trading-Day**: Session 18:00–17:00 ET, Trades ab 18:00 ET zählen zum nächsten Handelstag, Wochenende → Montag. Speicherung in UTC, Anzeige Europe/Berlin (US- und EU-Sommerzeitwechsel korrekt).
+- **Drawdown**: Static, EOD-Trailing, Intraday-Trailing (inkl. MFE-Peaks, MAE-Breach) mit Trailing-Lock (Startbalance + X), Daily Loss Limit. Payouts werden als Abhebungen verbucht (senken Balance, heben HWM nicht).
+- **Consistency** (größter Tag ≤ X % vom Gesamtprofit + nötiger Zusatzprofit), **Payout-Berechtigung** (qualifizierte Tage seit letztem Payout, Mindestprofit/Tag, Buffer, Cap, Mindestpayout, Payouts bis Live, Consistency) inkl. maximalem Payout brutto/netto nach gestaffeltem Split.
+- **Dashboard**: KPIs (investiert, ausgezahlt, Netto, ROI, Abo-Kosten, Account-Zahlen, Pass-Raten, Ø Kosten pro bestandenem Eval / 1. Payout, Funded-Kapital, Trading-PnL Eval/PA/Eigen, Hedge-/Copier-Netto), Charts (kumulierter Cashflow, Netto pro Firma, Monatskosten/Payouts, Equity mit Liquidation-Level, Kalender-Heatmap, PnL nach Instrument/Wochentag/Uhrzeit), USD/EUR-Umschalter.
+- **Risiko-Tabelle** mit Abstand zum Liquidation-Level in $, Punkten (NQ/MNQ/ES/MES), Ticks, DLL-Abstand, Target-Fortschritt, Trading-Tage, Consistency, Payout-Status, Ampel.
+- **Filter** (Zeitraum, Firma, Status, Typ, Plattform, Instrument, Tags, Copier-Gruppe) auf Dashboard, Journal, Cashflows, Accounts, Risiko.
+- **Import**: CSV mit Spalten-Mapping (pro Preset gespeichert), Presets Tradovate Performance, Tradovate Orders/Fills (FIFO), Rithmic R|Trader Pro Order History (FIFO), NinjaTrader Trade Performance, ProjectX/TopstepX, generisch. Teil-Fills, Scale-in/out und Reversals per FIFO. Duplikate über externalId + Account, sonst Zeit + Preis + Menge. Importierter PnL hat Vorrang, Abweichung > $1 wird markiert (⚑).
+- **Hedges**: Multi-Select im Journal → „Als Hedge gruppieren“, Auto-Vorschläge (gleiche Familie inkl. Mini/Micro, Gegenrichtung, Entry ±2 min), normalisiertes Exposure, anteilige Account-Kosten, Outcome je Account, Netto-Erwartungswert über abgeschlossene Gruppen.
+- **Copier**: Erkennung (gleicher Kontrakt, gleiche Richtung, Entry ±3 s, ≥ 2 Accounts), Summen-PnL, Slippage vs. Leader, fehlende Fills.
+- **Abos**: laufende Monatsabos mit nächstem Abrechnungsdatum, Kündigungs-Erinnerung für beendete Evals.
+- **Backup**: JSON-Export der kompletten DB (Credentials bleiben verschlüsselt), optional zusätzlich komplett mit dem Master-Passwort verschlüsselt; Restore Merge/Overwrite; Hinweis, wenn das letzte Backup > 7 Tage alt ist. CSV-Export Cashflows (EUR inkl. Kurs, für die Steuer) und Trades.
+
+## Struktur
+
+```
+src/lib/calc/      reine Berechnungsfunktionen + Vitest-Tests
+src/lib/crypto/    PBKDF2/AES-GCM-Layer
+src/lib/import/    CSV-Presets, Mapping, Konvertierung (FIFO)
+src/db/            Dexie-Schema (versioniert), Repository, Backup, Demo-Daten
+src/state/         Vault (Lock/Auto-Lock), Live-Daten, Filter, Settings
+src/pages/         Views
+src/components/    UI-Bausteine, Formulare, Charts
+```
+
+## Annahmen
+
+- Cashflow-Beträge sind immer positiv; Payout und Refund sind Einnahmen, alle anderen Typen Kosten. Payout-Beträge werden als Auszahlungsbetrag behandelt; der Split wird nur für „Max. Payout netto“ angewandt.
+- Pass-Raten zählen nur abgeschlossene Versuche (aktive Accounts ohne Ergebnis bleiben außen vor).
+- Laufende Monatskosten = Abos aktiver Accounts plus noch nicht gekündigte Abos beendeter Evals.
+- Ohne Trades werden die manuell gepflegten Felder Balance/HWM verwendet.

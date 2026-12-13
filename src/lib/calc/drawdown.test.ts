@@ -83,3 +83,17 @@ describe('intraday trailing', () => {
     expect(r.bufferPct).toBeCloseTo(0.5);
   });
 });
+
+describe('withdrawals (payouts)', () => {
+  it('lower the balance without moving the HWM and are not trading days', () => {
+    const r = simulateDrawdown(50000, { type: 'eod', maxDrawdown: 2000, trailingLock: 100 }, [
+      ev('2026-01-05', 3000),
+      { time: '2026-01-05T23:00:00Z', sessionDate: '2026-01-05', netPnl: -1000, withdrawal: true },
+      { time: '2026-01-07T23:00:00Z', sessionDate: '2026-01-07', netPnl: -500, withdrawal: true }
+    ]);
+    expect(r.balance).toBe(51500);
+    expect(r.days[0]).toMatchObject({ netPnl: 3000, withdrawals: 1000, trades: 1, eodBalance: 52000, hwm: 53000 });
+    expect(r.days[1]).toMatchObject({ netPnl: 0, trades: 0, withdrawals: 500 });
+    expect(r.liqLevel).toBe(50100);
+  });
+});

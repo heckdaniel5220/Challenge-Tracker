@@ -40,11 +40,12 @@ export function computeAccountStats(
   const own = trades.filter((t) => t.accountId === account.id);
   const r = account.rules;
   const ddRules = { type: r.drawdownType, maxDrawdown: r.maxDrawdown, trailingLock: r.trailingLock, dailyLossLimit: r.dailyLossLimit };
-  let dd = simulateDrawdown(
-    account.startBalance,
-    ddRules,
-    own.map((t) => ({ time: t.exitTime || t.entryTime, sessionDate: t.sessionDate, netPnl: t.netPnl, contracts: t.contracts, mfe: t.mfe, mae: t.mae }))
-  );
+  const payouts = cashflows.filter((c) => c.accountId === account.id && c.type === 'Payout').sort((a, b) => (a.date < b.date ? -1 : 1));
+  let dd = simulateDrawdown(account.startBalance, ddRules, [
+    ...own.map((t) => ({ time: t.exitTime || t.entryTime, sessionDate: t.sessionDate, netPnl: t.netPnl, contracts: t.contracts, mfe: t.mfe, mae: t.mae })),
+    // payouts are withdrawals at the end of their (calendar) day
+    ...(own.length ? payouts.map((p) => ({ time: `${p.date}T23:59:59Z`, sessionDate: p.date, netPnl: -p.amount, withdrawal: true })) : [])
+  ]);
   if (!own.length && account.currentBalance !== null && account.currentBalance !== undefined) {
     // manual values when no trades exist
     const hwm = Math.max(account.highWaterMark ?? account.startBalance, account.currentBalance, account.startBalance);
@@ -52,16 +53,16 @@ export function computeAccountStats(
     const distance = round2(account.currentBalance - liq);
     dd = { ...dd, balance: account.currentBalance, hwm, liqLevel: liq, distance, bufferPct: r.maxDrawdown > 0 ? distance / r.maxDrawdown : 0, breached: distance <= 0 };
   }
-  const payouts = cashflows.filter((c) => c.accountId === account.id && c.type === 'Payout').sort((a, b) => (a.date < b.date ? -1 : 1));
   const lastPayoutDate = payouts.length ? payouts[payouts.length - 1].date : null;
   const paidOut = round2(payouts.reduce((s, c) => s + c.amount, 0));
-  // balance is reduced by payouts (withdrawals) for funded accounts
-  const balance = round2(dd.balance - (own.length ? paidOut : 0));
-  const dailyPnls = dd.days.map((d) => d.netPnl);
+  // balance already contains payouts as withdrawals
+  const balance = dd.balance;
+  const tradeDays = dd.days.filter((d) => d.trades > 0);
+  const dailyPnls = tradeDays.map((d) => d.netPnl);
   const tradingPnl = round2(own.reduce((s, t) => s + t.netPnl, 0));
   const profit = round2(balance - account.startBalance + (own.length ? paidOut : 0));
   const cons = consistency(dailyPnls, r.consistencyPct);
-  const sinceLast = dd.days.filter((d) => !lastPayoutDate || d.sessionDate > lastPayoutDate).map((d) => d.netPnl);
+  const sinceLast = tradeDays.filter((d) => !lastPayoutDate || d.sessionDate > lastPayoutDate).map((d) => d.netPnl);
   const payout = payoutEligibility({
     type: account.type,
     status: account.status,
@@ -105,7 +106,7 @@ export function computeAccountStats(
     liqLevel,
     distanceToLiq,
     bufferPct,
-    tradingDays: dd.days.length,
+    tradingDays: tradeDays.length,
     minTradingDays: r.minTradingDays ?? null,
     profit,
     profitTarget: target,
