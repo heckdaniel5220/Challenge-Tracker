@@ -113,9 +113,20 @@ export interface AccountRules {
   payout: PayoutRules;
 }
 
+export interface Person {
+  id: string;
+  name: string;
+  email?: string;
+  notes?: string;
+  /** UI color for badges */
+  color?: string;
+}
+
 export interface Account {
   id: string;
   firmId: string;
+  /** Person the challenge is registered to */
+  personId?: string | null;
   label: string;
   accountId: string; // external id, e.g. APEX-12345-07
   platform: string;

@@ -1,5 +1,5 @@
 import { db, uid } from './db';
-import type { Account, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, HedgeGroup, Instrument, Trade } from './types';
+import type { Person, Account, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, HedgeGroup, Instrument, Trade } from './types';
 import { buildTrade, clearAllData, type TradeInput } from './repo';
 import { addDays, todayBerlin, weekdayOf, zonedToUtc } from '../lib/calc/time';
 
@@ -109,6 +109,15 @@ export async function loadDemoData(): Promise<void> {
   const E7 = mk({ firmId: lucid.id, label: 'Lucid 50k Flex', accountId: 'LT-50F-22019', platform: 'Rithmic R|Trader', type: 'Eval', status: 'violation', rules: lucidRules, purchaseDate: days[40], cost: { price: 80, subscription: false }, tags: ['hedge'] });
   const OWN = mk({ firmId: '', label: 'Eigenkonto AMP', accountId: 'AMP-100233', platform: 'NinjaTrader', type: 'Own', status: 'active', accountSize: 25000, startBalance: 25000, rules: ownRules, purchaseDate: days[0], tags: ['hedge'] });
   const accounts = [E1, P1, E2, E3, E4, E5, E6, P2, E7, OWN];
+  const persons: Person[] = [
+    { id: uid(), name: 'Ich', notes: 'eigene Accounts', color: '#338ced' },
+    { id: uid(), name: 'Max M.', email: 'max@example.com', notes: 'Bruder – Apex + Lucid', color: '#e76624' },
+    { id: uid(), name: 'Lisa K.', email: 'lisa@example.com', notes: 'Topstep-Accounts', color: '#00a888' }
+  ];
+  const [ich, max, lisa] = persons;
+  for (const a of [E3, E4, E5, OWN]) a.personId = ich.id;
+  for (const a of [E1, P1, E2, E7]) a.personId = max.id;
+  for (const a of [E6, P2]) a.personId = lisa.id;
   copier.leaderAccountId = E3.id;
 
   const firmOf = (a: Account) => firms.find((f) => f.id === a.firmId) ?? null;
@@ -218,7 +227,8 @@ export async function loadDemoData(): Promise<void> {
     fx.push({ month: d.toISOString().slice(0, 7), usdEur: +(0.86 + R() * 0.06).toFixed(4) });
   }
 
-  await db.transaction('rw', [db.firms, db.accounts, db.trades, db.cashflows, db.hedgeGroups, db.copierGroups, db.fxRates], async () => {
+  await db.transaction('rw', [db.persons, db.firms, db.accounts, db.trades, db.cashflows, db.hedgeGroups, db.copierGroups, db.fxRates], async () => {
+    await db.persons.bulkPut(persons);
     await db.firms.bulkPut(firms);
     await db.accounts.bulkPut(accounts);
     await db.trades.bulkPut(trades);

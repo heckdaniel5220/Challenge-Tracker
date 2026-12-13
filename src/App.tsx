@@ -18,11 +18,13 @@ import CopierPage from './pages/Copier';
 import SubscriptionsPage from './pages/Subscriptions';
 import InstrumentsPage from './pages/Instruments';
 import SettingsPage from './pages/Settings';
+import PersonsPage from './pages/Persons';
 import { ensureInstruments } from './db/db';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: '◧' },
   { to: '/risk', label: 'Risiko', icon: '⚠' },
+  { to: '/persons', label: 'Personen', icon: '☺' },
   { to: '/accounts', label: 'Accounts', icon: '▤' },
   { to: '/firms', label: 'Firmen', icon: '⌂' },
   { to: '/trades', label: 'Trade-Journal', icon: '≡' },
@@ -97,6 +99,7 @@ function Shell() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/risk" element={<RiskPage />} />
+            <Route path="/persons" element={<PersonsPage />} />
             <Route path="/accounts" element={<AccountsPage />} />
             <Route path="/accounts/:id" element={<AccountDetail />} />
             <Route path="/firms" element={<FirmsPage />} />

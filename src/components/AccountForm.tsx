@@ -9,6 +9,7 @@ export function newAccount(firmId = ''): Account {
   return {
     id: uid(),
     firmId,
+    personId: null,
     label: '',
     accountId: '',
     platform: 'Tradovate',
@@ -61,6 +62,9 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Field label="Firma">
           <Select value={a.firmId} onChange={(e) => setA({ ...a, firmId: e.target.value })} options={[{ value: '', label: '– (Eigenkonto/Broker)' }, ...d.firms.map((f) => ({ value: f.id, label: f.name }))]} />
+        </Field>
+        <Field label="Person (registriert auf)">
+          <Select value={a.personId ?? ''} onChange={(e) => setA({ ...a, personId: e.target.value || null })} options={[{ value: '', label: '– keine –' }, ...d.persons.map((p) => ({ value: p.id, label: p.name }))]} />
         </Field>
         <Field label="Label *">
           <Input value={a.label} onChange={(e) => setA({ ...a, label: e.target.value })} />

@@ -17,6 +17,7 @@ import { accountChain, isIncome } from '../lib/calc/metrics';
 import { formatDateDe } from '../lib/calc/time';
 import { money, money0, pct, kUsd } from '../lib/format';
 import { statusLabel, typeLabel } from './Accounts';
+import { PersonBadge } from '../components/PersonBadge';
 import type { DayRow } from '../lib/calc/drawdown';
 
 type Tab = 'overview' | 'credentials' | 'trades' | 'daily' | 'cashflows' | 'chain';
@@ -59,6 +60,7 @@ export default function AccountDetail() {
         title={a.label}
         sub={
           <span className="flex flex-wrap items-center gap-2">
+            <PersonBadge d={d} personId={a.personId} className="!text-sm" /> ·
             {firmName(d, a.firmId)} · {a.accountId} · {a.platform} · {kUsd(a.accountSize)} · {typeLabel(a.type)} <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge>
             {a.tags.map((t) => (
               <Badge key={t}>{t}</Badge>
@@ -74,7 +76,7 @@ export default function AccountDetail() {
               title="Folge-Account (Eval → PA → Live) anlegen"
               onClick={() => {
                 const n = newAccount(a.firmId);
-                setEdit({ ...n, label: `${a.label} ${a.type === 'Eval' ? 'PA' : 'Live'}`, type: a.type === 'Eval' ? 'PA' : 'Live', parentAccountId: a.id, accountSize: a.accountSize, startBalance: a.accountSize, platform: a.platform, rules: { ...a.rules, profitTarget: null } });
+                setEdit({ ...n, personId: a.personId ?? null, label: `${a.label} ${a.type === 'Eval' ? 'PA' : 'Live'}`, type: a.type === 'Eval' ? 'PA' : 'Live', parentAccountId: a.id, accountSize: a.accountSize, startBalance: a.accountSize, platform: a.platform, rules: { ...a.rules, profitTarget: null } });
               }}
             >
               + Folge-Account

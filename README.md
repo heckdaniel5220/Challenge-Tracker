@@ -60,11 +60,12 @@ npm test
 ## Erster Start
 
 1. Master-Passwort festlegen (≥ 8 Zeichen). Es wird nirgends gespeichert; ohne Passwort sind die Zugangsdaten nicht wiederherstellbar, alle anderen Daten schon.
-2. Optional: Dashboard → **Demo-Daten laden** (4 Firmen, 10 Accounts inkl. 1 Eigenkonto, 1 Copier-Gruppe mit 3 Accounts, 120 Trades auf NQ/MNQ/ES/MES, 2 Hedge-Gruppen). **Einstellungen → Alle Daten löschen** setzt alles zurück (Master-Passwort bleibt).
+2. Optional: Dashboard → **Demo-Daten laden** (3 Personen, 4 Firmen, 10 Accounts inkl. 1 Eigenkonto, 1 Copier-Gruppe mit 3 Accounts, 120 Trades auf NQ/MNQ/ES/MES, 2 Hedge-Gruppen). **Einstellungen → Alle Daten löschen** setzt alles zurück (Master-Passwort bleibt).
 3. EUR-Kurse pro Monat unter Einstellungen pflegen (EUR je 1 USD).
 
 ## Funktionen
 
+- **Personen**: jeder Account ist auf eine Person registriert (`personId`). Dashboard-Karte „Pro Person“ (Accounts aktiv/gesprengt, rote Accounts, Payout-bereit, Funded-Kapital, investiert, Payouts, Netto, Trading-PnL), Personen-Spalte in Risiko-Tabelle, Accounts und Journal, Personen-Filter überall, Seite „Personen“ mit Verwaltung. Cashflows zählen über ihren Account zur Person.
 - **Firmen, Accounts, Cashflows, Trades** (CRUD), Kette Eval → PA → Live über `parentAccountId`, Tags, Copier-Gruppen.
 - **Instrumente** (NQ, MNQ, ES, MES, YM, MYM, RTY, M2K, CL, MCL, GC, MGC vorbelegt, editierbar, erweiterbar). Kontraktmonate (`NQH27`, `MNQZ6`, `NQ 03-27`, `CON.F.US.MNQ.Z26`, `/MESH27`, `F.US.ENQH25`) werden auf das Root-Symbol gemappt.
 - **Trading-Day**: Session 18:00–17:00 ET, Trades ab 18:00 ET zählen zum nächsten Handelstag, Wochenende → Montag. Speicherung in UTC, Anzeige Europe/Berlin (US- und EU-Sommerzeitwechsel korrekt).

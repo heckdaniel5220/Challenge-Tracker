@@ -1,6 +1,6 @@
 import type { Trade } from '../db/types';
 import type { AppData } from '../state/data';
-import { accountLabel } from '../state/data';
+import { accountLabel, personName } from '../state/data';
 import { formatBerlin, formatDateDe } from '../lib/calc/time';
 import { money, num } from '../lib/format';
 import { Badge, DataTable, type Column } from './ui';
@@ -60,7 +60,15 @@ export function TradesTable({
     { key: 'day', label: 'Handelstag', sort: (t) => t.entryTime, render: (t) => <span className="whitespace-nowrap">{formatDateDe(t.sessionDate)}</span> },
     { key: 'entry', label: 'Entry (Berlin)', sort: (t) => t.entryTime, render: (t) => <span className="num whitespace-nowrap text-xs">{formatBerlin(t.entryTime, true)}</span> }
   );
-  if (showAccount) cols.push({ key: 'acc', label: 'Account', sort: (t) => accountLabel(d, t.accountId), render: (t) => <span className="whitespace-nowrap">{accountLabel(d, t.accountId)}</span> });
+  if (showAccount) cols.push({ key: 'acc', label: 'Account', sort: (t) => accountLabel(d, t.accountId), render: (t) => {
+        const pid = d.accountById.get(t.accountId)?.personId;
+        return (
+          <div className="whitespace-nowrap">
+            {accountLabel(d, t.accountId)}
+            {pid && <div className="text-[11px] text-muted">{personName(d, pid)}</div>}
+          </div>
+        );
+      } });
   cols.push(
     { key: 'contract', label: 'Kontrakt', sort: (t) => t.contract, render: (t) => <span className="font-mono text-xs">{t.contract}</span> },
     { key: 'dir', label: 'Richtung', sort: (t) => t.direction, render: (t) => <Badge tone={t.direction === 'Long' ? 'pos' : 'neg'}>{t.direction}</Badge> },

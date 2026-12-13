@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAccountStats, useData, firmName } from '../state/data';
+import { useAccountStats, useData, firmName, personName } from '../state/data';
+import { PersonBadge } from '../components/PersonBadge';
 import { useFiltered } from '../state/filters';
 import { FilterBar } from '../components/FilterBar';
 import { AccountForm, newAccount } from '../components/AccountForm';
@@ -34,6 +35,7 @@ export default function AccountsPage() {
         </div>
       )
     },
+    { key: 'person', label: 'Person', sort: (a) => personName(d, a.personId), render: (a) => <PersonBadge d={d} personId={a.personId} /> },
     { key: 'firm', label: 'Firma', sort: (a) => firmName(d, a.firmId), render: (a) => firmName(d, a.firmId) },
     { key: 'type', label: 'Typ', sort: (a) => a.type, render: (a) => typeLabel(a.type) },
     { key: 'status', label: 'Status', sort: (a) => a.status, render: (a) => <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge> },
@@ -58,7 +60,7 @@ export default function AccountsPage() {
           </button>
         }
       />
-      <FilterBar d={d} show={['firm', 'status', 'type', 'platform', 'tags', 'copier']} />
+      <FilterBar d={d} show={['person', 'firm', 'status', 'type', 'platform', 'tags', 'copier']} />
       <Card bodyClass="p-0">
         <DataTable rows={f.accounts} columns={cols} rowKey={(a) => a.id} onRowClick={(a) => nav(`/accounts/${a.id}`)} initialSort={{ key: 'date', dir: 'desc' }} />
       </Card>

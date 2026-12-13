@@ -14,7 +14,7 @@ export default function RiskPage() {
   return (
     <div>
       <PageHeader title="Risiko" sub={`${rows.length} aktive Accounts · ${red} rot`} />
-      <FilterBar d={d} show={['firm', 'type', 'platform', 'tags', 'copier']} />
+      <FilterBar d={d} show={['person', 'firm', 'type', 'platform', 'tags', 'copier']} />
       <Card bodyClass="p-0">
         <RiskTable stats={rows} d={d} />
       </Card>

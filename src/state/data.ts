@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db } from '../db/db';
-import type { Account, CashFlow, CopierGroup, Firm, FxRate, HedgeGroup, Instrument, Trade } from '../db/types';
+import type { Person, Account, CashFlow, CopierGroup, Firm, FxRate, HedgeGroup, Instrument, Trade } from '../db/types';
 import { computeAccountStats, type AccountStats } from '../lib/calc/account';
 import { todayBerlin } from '../lib/calc/time';
 
@@ -15,6 +15,8 @@ export interface AppData {
   hedgeGroups: HedgeGroup[];
   copierGroups: CopierGroup[];
   fxRates: FxRate[];
+  persons: Person[];
+  personById: Map<string, Person>;
   firmById: Map<string, Firm>;
   accountById: Map<string, Account>;
   instrumentByRoot: Map<string, Instrument>;
@@ -29,8 +31,9 @@ export function useData(): AppData {
   const hedgeGroups = useLiveQuery(() => db.hedgeGroups.toArray(), []);
   const copierGroups = useLiveQuery(() => db.copierGroups.toArray(), []);
   const fxRates = useLiveQuery(() => db.fxRates.orderBy('month').toArray(), []);
+  const persons = useLiveQuery(() => db.persons.toArray(), []);
   return useMemo(() => {
-    const ready = !!(instruments && firms && accounts && cashflows && trades && hedgeGroups && copierGroups && fxRates);
+    const ready = !!(instruments && firms && accounts && cashflows && trades && hedgeGroups && copierGroups && fxRates && persons);
     const f = firms ?? [];
     const a = (accounts ?? []).slice().sort((x, y) => x.label.localeCompare(y.label));
     const i = instruments ?? [];
@@ -44,11 +47,13 @@ export function useData(): AppData {
       hedgeGroups: hedgeGroups ?? [],
       copierGroups: copierGroups ?? [],
       fxRates: fxRates ?? [],
+      persons: (persons ?? []).slice().sort((x, y) => x.name.localeCompare(y.name)),
+      personById: new Map((persons ?? []).map((x) => [x.id, x])),
       firmById: new Map(f.map((x) => [x.id, x])),
       accountById: new Map(a.map((x) => [x.id, x])),
       instrumentByRoot: new Map(i.map((x) => [x.root, x]))
     };
-  }, [instruments, firms, accounts, cashflows, trades, hedgeGroups, copierGroups, fxRates]);
+  }, [instruments, firms, accounts, cashflows, trades, hedgeGroups, copierGroups, fxRates, persons]);
 }
 
 /** Stats for all accounts (always over the full trade history – risk is a current state). */
@@ -74,4 +79,9 @@ export function firmName(d: AppData, firmId: string | null | undefined): string 
 export function accountLabel(d: AppData, id: string | null | undefined): string {
   if (!id) return '–';
   return d.accountById.get(id)?.label ?? '?';
+}
+
+export function personName(d: AppData, personId: string | null | undefined): string {
+  if (!personId) return '–';
+  return d.personById.get(personId)?.name ?? '?';
 }

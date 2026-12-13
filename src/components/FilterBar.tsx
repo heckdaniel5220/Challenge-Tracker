@@ -4,18 +4,22 @@ import type { AppData } from '../state/data';
 import { useFilters } from '../state/filters';
 import { MultiSelect } from './ui';
 
-export function FilterBar({ d, show }: { d: AppData; show?: ('date' | 'firm' | 'status' | 'type' | 'platform' | 'instrument' | 'tags' | 'copier')[] }) {
+export function FilterBar({ d, show }: { d: AppData; show?: ('date' | 'person' | 'firm' | 'status' | 'type' | 'platform' | 'instrument' | 'tags' | 'copier')[] }) {
   const { filters: f, patch, reset } = useFilters();
-  const s = new Set(show ?? ['date', 'firm', 'status', 'type', 'platform', 'instrument', 'tags', 'copier']);
+  const s = new Set(show ?? ['date', 'person', 'firm', 'status', 'type', 'platform', 'instrument', 'tags', 'copier']);
+  s.add('person');
   const tags = Array.from(new Set(d.accounts.flatMap((a) => a.tags))).sort();
   const platforms = Array.from(new Set([...PLATFORMS, ...d.accounts.map((a) => a.platform)]));
   return (
-    <div className="card mb-4 grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-10">
+    <div className="card mb-4 grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-11">
       {s.has('date') && (
         <>
           <input type="date" className="inp" value={f.from} onChange={(e) => patch({ from: e.target.value })} title="Von" />
           <input type="date" className="inp" value={f.to} onChange={(e) => patch({ to: e.target.value })} title="Bis" />
         </>
+      )}
+      {s.has('person') && d.persons.length > 0 && (
+        <MultiSelect placeholder="Person" value={f.personIds} onChange={(v) => patch({ personIds: v })} options={[...d.persons.map((p) => ({ value: p.id, label: p.name })), { value: '__none__', label: '– ohne Person –' }]} />
       )}
       {s.has('firm') && <MultiSelect placeholder="Firma" value={f.firmIds} onChange={(v) => patch({ firmIds: v })} options={d.firms.map((x) => ({ value: x.id, label: x.name }))} />}
       {s.has('status') && <MultiSelect placeholder="Status" value={f.statuses} onChange={(v) => patch({ statuses: v as never })} options={ACCOUNT_STATUSES} />}

@@ -10,12 +10,14 @@ export interface Filters {
   instruments: string[];
   tags: string[];
   copierGroupIds: string[];
+  /** '__none__' = accounts without person */
+  personIds: string[];
 }
 
-export const EMPTY_FILTERS: Filters = { from: '', to: '', firmIds: [], statuses: [], types: [], platforms: [], instruments: [], tags: [], copierGroupIds: [] };
+export const EMPTY_FILTERS: Filters = { from: '', to: '', firmIds: [], statuses: [], types: [], platforms: [], instruments: [], tags: [], copierGroupIds: [], personIds: [] };
 
 export function accountFilterActive(f: Filters): boolean {
-  return !!(f.statuses.length || f.types.length || f.platforms.length || f.tags.length || f.copierGroupIds.length);
+  return !!(f.statuses.length || f.types.length || f.platforms.length || f.tags.length || f.copierGroupIds.length || f.personIds.length);
 }
 
 export function filtersActive(f: Filters): boolean {
@@ -30,7 +32,8 @@ export function filterAccounts(accounts: Account[], f: Filters): Account[] {
       (!f.types.length || f.types.includes(a.type)) &&
       (!f.platforms.length || f.platforms.includes(a.platform)) &&
       (!f.tags.length || f.tags.some((t) => a.tags.includes(t))) &&
-      (!f.copierGroupIds.length || (!!a.copierGroupId && f.copierGroupIds.includes(a.copierGroupId)))
+      (!f.copierGroupIds.length || (!!a.copierGroupId && f.copierGroupIds.includes(a.copierGroupId))) &&
+      (!f.personIds.length || f.personIds.includes(a.personId || '__none__'))
   );
 }
 

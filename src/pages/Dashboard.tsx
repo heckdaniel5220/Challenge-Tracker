@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccountStats, useData, firmName } from '../state/data';
-import { useFiltered } from '../state/filters';
+import { useFiltered, useFilters } from '../state/filters';
 import { useSettings, updateSettings } from '../state/settings';
 import { FilterBar } from '../components/FilterBar';
 import { Card, Empty, Kpi, PageHeader, Select } from '../components/ui';
 import { CalendarHeatmap } from '../components/CalendarHeatmap';
 import { CumulativeCashflowChart, EquityChart, MonthlyChart, SignedBarChart } from '../components/charts';
 import { RiskTable } from '../components/RiskTable';
+import { PersonTable } from '../components/PersonTable';
 import { cashTotals, costPerOutcome, fundedCapital, isActive, isIncome, passRates, signedCf } from '../lib/calc/metrics';
 import { monthlySubscriptionCost } from '../lib/calc/subscriptions';
 import { usdToEur } from '../lib/calc/fx';
@@ -23,6 +24,7 @@ export default function Dashboard() {
   const stats = useAccountStats(d);
   const f = useFiltered(d);
   const settings = useSettings();
+  const { patch } = useFilters();
   const ccy = settings.displayCurrency;
   const [equityAcc, setEquityAcc] = useState('');
   const [heatAcc, setHeatAcc] = useState('');
@@ -181,6 +183,12 @@ export default function Dashboard() {
         />
         <Kpi label="Hedge- / Copier-Netto" value={<span className="text-base">{money0(m.hedgeNet, ccy)} / {money0(m.copierNet, ccy)}</span>} sub="Trading-PnL der Gruppen" />
       </div>
+
+      {d.persons.length > 0 && (
+        <Card title="Pro Person" className="mt-4" bodyClass="p-0" actions={<Link to="/persons" className="text-xs text-accent">Personen verwalten →</Link>}>
+          <PersonTable d={d} accounts={f.accounts} cashflows={f.cashflows} trades={f.trades} stats={stats} ccy={ccy} onSelect={(pid) => patch({ personIds: [pid] })} />
+        </Card>
+      )}
 
       <Card title="Risiko – aktive Accounts" className="mt-4" bodyClass="p-0" actions={<Link to="/risk" className="text-xs text-accent">Vollansicht →</Link>}>
         <RiskTable stats={activeStats} d={d} />

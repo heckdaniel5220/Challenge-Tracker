@@ -5,6 +5,8 @@ import type { AppData } from '../state/data';
 import { firmName } from '../state/data';
 import { money0, num, pct } from '../lib/format';
 import { Badge, DataTable, Progress, type Column } from './ui';
+import { PersonBadge } from './PersonBadge';
+import { personName } from '../state/data';
 
 const light = (r: AccountStats['risk']) => (r === 'red' ? 'bg-neg' : r === 'yellow' ? 'bg-warn' : 'bg-pos');
 const lightLabel = (r: AccountStats['risk']) => (r === 'red' ? 'Rot' : r === 'yellow' ? 'Gelb' : 'Grün');
@@ -21,6 +23,12 @@ export function RiskTable({ stats, d }: { stats: AccountStats[]; d: AppData }) {
           <span className="text-xs text-muted">{lightLabel(s.risk)}</span>
         </span>
       )
+    },
+    {
+      key: 'person',
+      label: 'Person',
+      sort: (s) => personName(d, s.account.personId),
+      render: (s) => <PersonBadge d={d} personId={s.account.personId} />
     },
     {
       key: 'acc',

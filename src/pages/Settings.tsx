@@ -195,7 +195,7 @@ export default function SettingsPage() {
 
         <Card title="Daten">
           <p className="mb-3 text-sm text-muted">
-            {d.firms.length} Firmen · {d.accounts.length} Accounts · {d.trades.length} Trades · {d.cashflows.length} Cashflows · {d.hedgeGroups.length} Hedges · {d.copierGroups.length} Copier-Gruppen
+            {d.persons.length} Personen · {d.firms.length} Firmen · {d.accounts.length} Accounts · {d.trades.length} Trades · {d.cashflows.length} Cashflows · {d.hedgeGroups.length} Hedges · {d.copierGroups.length} Copier-Gruppen
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -205,7 +205,7 @@ export default function SettingsPage() {
                 run(async () => {
                   if (d.accounts.length && !confirm('Demo-Daten ersetzen alle vorhandenen Daten. Fortfahren?')) return 'Abgebrochen.';
                   await loadDemoData();
-                  return 'Demo-Daten geladen: 4 Firmen, 10 Accounts, 120 Trades, 1 Copier-Gruppe, 2 Hedge-Gruppen.';
+                  return 'Demo-Daten geladen: 3 Personen, 4 Firmen, 10 Accounts, 120 Trades, 1 Copier-Gruppe, 2 Hedge-Gruppen.';
                 })
               }
             >
