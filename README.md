@@ -114,3 +114,9 @@ Regeln (Target, Drawdown-Art/-Höhe, Lock, DLL, Kontrakte, Consistency, Payout-R
 Daraus berechnet: mein Anteil, Kundenanteil und der **Saldo** (wer wem was schuldet) abzüglich erfasster Abrechnungen. Kunden-Detailseite: KPIs, Rechenweg, Verlauf (Notizen, Payouts, Zahlungen), Challenges laufend/archiv, Abrechnungen, Cashflows.
 
 **Archivieren / Löschen:** Challenges (Accounts), Challenge-Typen und Kunden lassen sich archivieren (verschwinden aus Listen, Risiko, Abos und Auswahlfeldern; Historie bleibt in allen Summen) oder löschen.
+
+## Startinvestment vs. Payout
+
+Jede Kostenbuchung (Eval-Kauf, Reset, Abo, Aktivierung …) hat **„Bezahlt aus“**: *Startinvestment* (eigenes Geld, Standard), *Payout* oder *Payout von Challenge X* (die Auswahl zeigt, wie viel vom Payout der Challenge noch frei ist). Beim Anlegen einer Challenge direkt neben „als Kosten buchen“ wählbar, sonst im Cashflow-Formular.
+
+Dashboard: „Gesamt investiert“ aufgeteilt in Startinvestment / aus Payouts, „Gesamt ausgezahlt“ mit reinvestiert / Cash-out, KPI **Startinvestment** mit „noch nicht zurückverdient“ bzw. ROI auf das eigene Geld. Account-Detail: ausgezahlt und davon reinvestiert. Cashflow-Liste und CSV-Export: Spalte „Bezahlt aus“. Bestehende Kosten gelten als Startinvestment.

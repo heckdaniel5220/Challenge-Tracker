@@ -12,7 +12,7 @@ const de = (n: number) => n.toFixed(2).replace('.', ',');
 export function cashflowsCsv(rows: CashFlow[], d: AppData, rates: FxRate[]): string {
   const sorted = [...rows].sort((a, b) => (a.date < b.date ? -1 : 1));
   return toCsv(
-    ['Datum', 'Typ', 'Richtung', 'Firma', 'Account', 'Betrag', 'Währung', 'Kurs EUR/USD', 'Betrag EUR', 'EUR manuell', 'Notiz'],
+    ['Datum', 'Typ', 'Richtung', 'Firma', 'Account', 'Betrag', 'Währung', 'Kurs EUR/USD', 'Betrag EUR', 'EUR manuell', 'Bezahlt aus', 'Notiz'],
     sorted.map((c) => {
       const sign = isIncome(c.type) ? 1 : -1;
       const rate = c.currency === 'EUR' ? 1 : rateFor(c.date, rates);
@@ -27,6 +27,7 @@ export function cashflowsCsv(rows: CashFlow[], d: AppData, rates: FxRate[]): str
         rate === null ? '' : String(rate).replace('.', ','),
         de(sign * cashflowEur(c, rates)),
         c.eurAmount !== null && c.eurAmount !== undefined ? 'ja' : 'nein',
+        c.type === 'Payout' || c.type === 'Refund' ? '' : c.fundedFrom === 'payout' ? `Payout${c.fundedFromAccountId ? ' ' + (d.accountById.get(c.fundedFromAccountId)?.label ?? '') : ''}` : 'Startinvestment',
         c.notes ?? ''
       ];
     })

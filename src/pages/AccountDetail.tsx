@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAccountStats, useData, useHedge, firmName } from '../state/data';
 import { HedgePanel, Signed } from '../components/HedgePanel';
+import { reinvestedFrom } from '../lib/calc/funding';
 import { AccountForm, newAccount } from '../components/AccountForm';
 import { applyChallengeType } from '../lib/challengeType';
 import { CashFlowForm, newCashFlow } from '../components/CashFlowForm';
@@ -41,6 +42,7 @@ export default function AccountDetail() {
   const r = a.rules;
   const trades = d.trades.filter((t) => t.accountId === a.id);
   const cashflows = d.cashflows.filter((c) => c.accountId === a.id);
+  const reinv = reinvestedFrom(a.id, d.cashflows);
   const chain = accountChain(a.id, d.accounts);
   const chainIds = new Set(chain.map((x) => x.id));
   const chainCf = d.cashflows.filter((c) => c.accountId && chainIds.has(c.accountId));
@@ -112,7 +114,12 @@ export default function AccountDetail() {
           label="Payout"
           value={a.type === 'PA' || a.type === 'Live' ? (s.payout.eligible ? money0(s.payout.maxGross) : 'nein') : '–'}
           tone={s.payout.eligible ? 'pos' : undefined}
-          sub={a.type === 'PA' || a.type === 'Live' ? (s.payout.eligible ? `netto ${money0(s.payout.maxNet)} · ${s.payoutsDone} bisher` : s.payout.missing[0]) : undefined}
+          sub={
+            <>
+              {a.type === 'PA' || a.type === 'Live' ? (s.payout.eligible ? `netto ${money0(s.payout.maxNet)} · ${s.payoutsDone} bisher` : s.payout.missing[0]) : null}
+              {reinv.payouts > 0 && <div>ausgezahlt {money0(reinv.payouts)} · reinvestiert {money0(reinv.reinvested)}</div>}
+            </>
+          }
         />
       </div>
 

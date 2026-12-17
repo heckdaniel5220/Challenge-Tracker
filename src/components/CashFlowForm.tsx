@@ -6,6 +6,8 @@ import { todayBerlin } from '../lib/calc/time';
 import { rateFor } from '../lib/calc/fx';
 import { money } from '../lib/format';
 import { Field, Input, Modal, NumInput, Select } from './ui';
+import { FundingSelect } from './FundingSelect';
+import { isIncome } from '../lib/calc/metrics';
 
 export function newCashFlow(p: Partial<CashFlow> = {}): CashFlow {
   return { id: uid(), date: todayBerlin(), firmId: '', accountId: null, type: 'Eval-Kauf', amount: 0, currency: 'USD', eurAmount: null, notes: '', ...p };
@@ -17,7 +19,7 @@ export function CashFlowForm({ initial, d, onClose }: { initial: CashFlow; d: Ap
   const save = async () => {
     if (!c.firmId) return alert('Firma wählen');
     if (!(c.amount > 0)) return alert('Betrag > 0 eingeben (Richtung ergibt sich aus dem Typ)');
-    await db.cashflows.put(c);
+    await db.cashflows.put(isIncome(c.type) ? { ...c, fundedFrom: undefined, fundedFromAccountId: null } : c);
     onClose();
   };
   const accounts = d.accounts.filter((a) => (!a.archived || a.id === c.accountId) && (!c.firmId || a.firmId === c.firmId));
@@ -49,6 +51,11 @@ export function CashFlowForm({ initial, d, onClose }: { initial: CashFlow; d: Ap
         <Field label="Account (optional)">
           <Select value={c.accountId ?? ''} onChange={(e) => setC({ ...c, accountId: e.target.value || null })} options={[{ value: '', label: '–' }, ...accounts.map((a) => ({ value: a.id, label: a.label }))]} />
         </Field>
+        {!isIncome(c.type) && (
+          <Field label="Bezahlt aus" className="col-span-2">
+            <FundingSelect d={d} value={c} excludeCashflowId={c.id} onChange={(f) => setC({ ...c, ...f })} />
+          </Field>
+        )}
         <Field label="Betrag (positiv)">
           <NumInput value={c.amount} onChange={(v) => setC({ ...c, amount: Math.abs(v ?? 0) })} />
         </Field>

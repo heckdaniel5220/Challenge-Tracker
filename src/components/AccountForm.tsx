@@ -8,6 +8,7 @@ import { applyChallengeType, nextLabel, rulesSummary } from '../lib/challengeTyp
 import { money0 } from '../lib/format';
 import { ChallengeTypeForm, newChallengeType } from './ChallengeTypeForm';
 import { RulesEditor } from './RulesEditor';
+import { FundingSelect } from './FundingSelect';
 import { Field, Input, Modal, NumInput, Select, TagInput } from './ui';
 
 export function newAccount(firmId = ''): Account {
@@ -42,6 +43,7 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
   const isNew = !d.accountById.has(initial.id);
   const [custom, setCustom] = useState(!initial.challengeTypeId && (!isNew || d.challengeTypes.length === 0));
   const [bookCost, setBookCost] = useState(true);
+  const [funding, setFunding] = useState<Pick<CashFlow, 'fundedFrom' | 'fundedFromAccountId'>>({ fundedFrom: 'capital', fundedFromAccountId: null });
   const [typeEdit, setTypeEdit] = useState<ChallengeType | null>(null);
   const [autoLabel, setAutoLabel] = useState(initial.label);
   const ct = a.challengeTypeId ? d.challengeTypeById.get(a.challengeTypeId) : undefined;
@@ -72,7 +74,7 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
     const acc = { ...a, label: a.label.trim() };
     const cfs: CashFlow[] = [];
     if (isNew && bookCost && acc.firmId) {
-      const cf = (type: CashFlow['type'], amount: number): CashFlow => ({ id: uid(), date: acc.purchaseDate, firmId: acc.firmId, accountId: acc.id, type, amount, currency: 'USD', eurAmount: null, notes: acc.cost.discountCode ? `Code ${acc.cost.discountCode}` : '' });
+      const cf = (type: CashFlow['type'], amount: number): CashFlow => ({ id: uid(), date: acc.purchaseDate, firmId: acc.firmId, accountId: acc.id, type, amount, currency: 'USD', eurAmount: null, notes: acc.cost.discountCode ? `Code ${acc.cost.discountCode}` : '', ...funding });
       if (acc.cost.price > 0) cfs.push(cf(acc.type === 'Eval' ? 'Eval-Kauf' : 'Sonstiges', acc.cost.price));
       if ((acc.cost.activationFee ?? 0) > 0) cfs.push(cf('Aktivierungsgebühr', acc.cost.activationFee!));
     }
@@ -97,12 +99,6 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
       wide
       footer={
         <>
-          {isNew && a.firmId && costTotal > 0 && (
-            <label className="mr-auto flex items-center gap-2 self-center text-[12px] text-muted">
-              <input type="checkbox" checked={bookCost} onChange={(e) => setBookCost(e.target.checked)} />
-              {money0(costTotal)} als Cashflow buchen
-            </label>
-          )}
           <button className="btn" onClick={onClose}>Abbrechen</button>
           <button className="btn btn-primary" onClick={save}>Speichern</button>
         </>
@@ -157,6 +153,21 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
           />
         </Field>
       </div>
+
+      {isNew && a.firmId && costTotal > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded border border-line bg-panel2/40 px-3 py-2.5">
+          <label className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={bookCost} onChange={(e) => setBookCost(e.target.checked)} />
+            {money0(costTotal)} als Kosten buchen
+          </label>
+          {bookCost && (
+            <>
+              <span className="text-[12px] text-muted">bezahlt aus</span>
+              <FundingSelect d={d} value={funding} onChange={setFunding} className="!w-auto min-w-[260px] flex-1" />
+            </>
+          )}
+        </div>
+      )}
 
       {custom && (
         <div className="mt-5">

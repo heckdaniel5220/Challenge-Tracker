@@ -1,3 +1,4 @@
+import { fundingTotals } from '../lib/calc/funding';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccountStats, useData, useHedge, firmName } from '../state/data';
@@ -154,6 +155,7 @@ export default function Dashboard() {
     );
 
   const t = m.totals;
+  const fund = fundingTotals(f.cashflows, ccy, d.fxRates);
   return (
     <div>
       <PageHeader
@@ -173,15 +175,20 @@ export default function Dashboard() {
       {ccy === 'EUR' && !d.fxRates.length && <div className="mb-3 text-sm text-warn">Keine EUR-Kurse gepflegt – Umrechnung mit 1,0. Kurse unter Einstellungen pflegen.</div>}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-        <Kpi label="Gesamt investiert" value={money0(t.invested, ccy)} sub={`Evals ${money0(t.byType['Eval-Kauf'] ?? 0, ccy)} · Resets ${money0(t.byType['Reset'] ?? 0, ccy)}`} />
-        <Kpi label="Gesamt ausgezahlt" value={money0(t.payouts, ccy)} sub={`Refunds ${money0(t.refunds, ccy)}`} tone="pos" />
+        <Kpi label="Gesamt investiert" value={money0(t.invested, ccy)} sub={`Startinvest ${money0(fund.capital, ccy)} · aus Payouts ${money0(fund.reinvested, ccy)}`} />
+        <Kpi label="Gesamt ausgezahlt" value={money0(t.payouts, ccy)} sub={`reinvestiert ${money0(fund.reinvested, ccy)} · Cash-out ${money0(fund.cashOut, ccy)}`} tone="pos" />
         <Kpi label="Netto" value={money0(t.net, ccy)} tone={t.net >= 0 ? 'pos' : 'neg'} sub={`ROI ${pct(t.roiPct)}`} />
         <Kpi label="Laufende Abos / Monat" value={money0(m.subCost)} sub={<Link to="/subscriptions" className="underline">Abo-Übersicht</Link>} />
         <Kpi label="Funded-Kapital aktiv" value={money0(m.funded)} sub={`${m.counts.pa} PA · ${m.counts.live} Live`} />
         <Kpi label="Accounts" value={`${m.counts.active} aktiv`} sub={`${m.counts.eval} Eval · ${m.counts.pa} PA · ${m.counts.live} Live · ${m.counts.blown} gesprengt`} />
         <Kpi label="Pass-Rate Eval→PA" value={pct(m.rates.evalToPa.rate, 0)} sub={`${m.rates.evalToPa.passed} bestanden / ${m.rates.evalToPa.failed} nicht`} />
-        <Kpi label="PA→1. Payout" value={pct(m.rates.paToFirstPayout.rate, 0)} sub={`${m.rates.paToFirstPayout.hit} / ${m.rates.paToFirstPayout.hit + m.rates.paToFirstPayout.failed}`} />
-        <Kpi label="PA→Live" value={pct(m.rates.paToLive.rate, 0)} sub={`${m.rates.paToLive.hit} / ${m.rates.paToLive.hit + m.rates.paToLive.failed}`} />
+        <Kpi label="PA→1. Payout" value={pct(m.rates.paToFirstPayout.rate, 0)} sub={`${m.rates.paToFirstPayout.hit} / ${m.rates.paToFirstPayout.hit + m.rates.paToFirstPayout.failed} · PA→Live ${pct(m.rates.paToLive.rate, 0)}`} />
+        <Kpi
+          label="Startinvestment"
+          value={money0(fund.capital, ccy)}
+          tone={fund.atRisk > 0 ? 'warn' : 'pos'}
+          sub={fund.atRisk > 0 ? `noch ${money0(fund.atRisk, ccy)} nicht zurückverdient` : `zurückverdient · ROI darauf ${pct(fund.roiOnCapitalPct, 0)}`}
+        />
         <Kpi label="Ø Kosten / bestandenes Eval" value={money0(m.costPerPass, ccy)} sub={`Ø Kosten / 1. Payout ${money0(m.costPerPayout, ccy)}`} />
         <Kpi
           label="Trading-PnL"

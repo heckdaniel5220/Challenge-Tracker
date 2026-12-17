@@ -22,6 +22,17 @@ export function CashflowTable({ rows, d, onEdit }: { rows: CashFlow[]; d: AppDat
       render: (c) => <span className={isIncome(c.type) ? 'text-pos' : 'text-neg'}>{money(isIncome(c.type) ? c.amount : -c.amount, c.currency === 'EUR' ? 'EUR' : 'USD')}</span>
     },
     { key: 'eur', label: 'EUR', align: 'right', sort: (c) => cashflowEur(c, d.fxRates), render: (c) => <span title={c.eurAmount ? 'manuell' : `Kurs ${rateFor(c.date, d.fxRates) ?? '–'}`}>{money(cashflowEur(c, d.fxRates), 'EUR')}{c.eurAmount ? ' ✎' : ''}</span> },
+    {
+      key: 'src',
+      label: 'Bezahlt aus',
+      sort: (c) => (isIncome(c.type) ? '' : c.fundedFrom === 'payout' ? 'b' : 'a'),
+      render: (c) =>
+        isIncome(c.type) ? null : c.fundedFrom === 'payout' ? (
+          <span className="text-[12px]" title="aus Payout reinvestiert">↻ Payout{c.fundedFromAccountId ? <span className="text-muted"> · {accountLabel(d, c.fundedFromAccountId)}</span> : ''}</span>
+        ) : (
+          <span className="text-[12px] text-muted">Startinvest.</span>
+        )
+    },
     { key: 'notes', label: 'Notiz', render: (c) => <span className="block max-w-[280px] truncate text-xs text-muted" title={c.notes}>{c.notes}</span> },
     {
       key: 'del',

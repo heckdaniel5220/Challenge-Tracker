@@ -285,6 +285,10 @@ export interface CashFlow {
   /** Optional explicit EUR amount. If empty, the monthly FX rate is used. */
   eurAmount?: number | null;
   notes?: string;
+  /** Costs only: paid from fresh money (start investment, default) or reinvested from a payout */
+  fundedFrom?: 'capital' | 'payout';
+  /** Costs paid from a payout: the challenge whose payout was used (optional) */
+  fundedFromAccountId?: string | null;
 }
 
 export type Direction = 'Long' | 'Short';
