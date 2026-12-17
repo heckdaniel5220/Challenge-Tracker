@@ -40,7 +40,7 @@ function sector(a0: number, a1: number, r0: number, r1: number) {
 }
 
 const R_TRACK = 222;
-const R_POCKET = 166;
+const R_POCKET = 178;
 const BULBS = 28;
 
 function CallIcon({ call, size }: { call: RouletteCall; size: number }) {
@@ -77,11 +77,25 @@ const WheelFace = ({ winner }: { winner: number | null }) => {
       {pockets.map(({ n, i, a, c }) => (
         <g key={n}>
           <path d={sector(a - POCKET_DEG / 2, a + POCKET_DEG / 2, 186, 206)} fill={POCKET_FILL[c]} stroke="#c9a85a" strokeWidth="0.8" />
-          <path data-n={n} d={sector(a - POCKET_DEG / 2, a + POCKET_DEG / 2, 148, 186)} fill={POCKET_FILL[c]} opacity="0.55" stroke="#8a7340" strokeWidth="0.8" />
+          <path data-n={n} d={sector(a - POCKET_DEG / 2, a + POCKET_DEG / 2, 148, 186)} fill={POCKET_FILL[c]} opacity="0.7" stroke="#8a7340" strokeWidth="0.8" />
           <g transform={`rotate(${a})`}>
             <text y={-191} textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="12" fontWeight="600" fill="#fff">
               {n}
             </text>
+          </g>
+          <g transform={`rotate(${a})`}>
+            <g transform="translate(0 -163) rotate(-90)">
+              {c === 'green' ? (
+                <text textAnchor="middle" fontFamily="Geist Mono, monospace" fontSize="6.6" fontWeight="700" fill="#fff" letterSpacing="0.3">
+                  <tspan x="0" y="-1.5">KEIN</tspan>
+                  <tspan x="0" y="6">TRADE</tspan>
+                </text>
+              ) : (
+                <text textAnchor="middle" dominantBaseline="central" fontFamily="Geist Mono, monospace" fontSize="8" fontWeight="700" letterSpacing="0.4" fill={c === 'red' ? '#ffe2e2' : FX.long}>
+                  {c === 'red' ? 'SHORT' : 'LONG'}
+                </text>
+              )}
+            </g>
           </g>
           {winner === i && <path d={sector(a - POCKET_DEG / 2, a + POCKET_DEG / 2, 148, 206)} fill="none" stroke="#fff" strokeWidth="3" className="anim-bulb" style={{ ['--bulb-dur' as string]: '0.6s' }} />}
         </g>
