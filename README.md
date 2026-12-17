@@ -102,3 +102,15 @@ src/components/    UI-Bausteine, Formulare, Charts
 ## Challenge-Typen
 
 Regeln (Target, Drawdown-Art/-Höhe, Lock, DLL, Kontrakte, Consistency, Payout-Regeln) und Preis werden **einmal pro Firma und Plan** unter *Challenge-Typen* angelegt (neue Firma direkt im Formular möglich). Beim Account wählt man nur noch den Typ: Firma, Größe, Phase, Regeln, Preis und ein Label wie „Apex 50k Eval #3“ werden übernommen, der Kauf wird optional direkt als Cashflow gebucht. Änderungen am Typ werden auf alle verknüpften Accounts übertragen; „individuell“ löst einen Account vom Typ. Mit *Folge-Typ* (z. B. Eval → PA) erzeugt „+ Folge-Account“ den PA direkt mit den richtigen Regeln.
+
+## Kunden-CRM
+
+*Kunden* ersetzt „Personen“: Status (Interessent/aktiv/pausiert/beendet), Kontakt (Telefon, E-Mail, Messenger), Notiz-Verlauf und ein **Deal** pro Kunde:
+
+- Split ich/Kunde per Auswahl (10/90 … 90/10 oder individuell)
+- Basis: *Payouts brutto* (Kosten trägt, wer zahlt) oder *Gewinn nach Kosten* (Kosten werden anteilig geteilt)
+- Payouts gehen an Kunde/mich, Kosten zahlt Kunde/ich
+
+Daraus berechnet: mein Anteil, Kundenanteil und der **Saldo** (wer wem was schuldet) abzüglich erfasster Abrechnungen. Kunden-Detailseite: KPIs, Rechenweg, Verlauf (Notizen, Payouts, Zahlungen), Challenges laufend/archiv, Abrechnungen, Cashflows.
+
+**Archivieren / Löschen:** Challenges (Accounts), Challenge-Typen und Kunden lassen sich archivieren (verschwinden aus Listen, Risiko, Abos und Auswahlfeldern; Historie bleibt in allen Summen) oder löschen.

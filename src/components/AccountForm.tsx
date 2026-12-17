@@ -85,7 +85,7 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
 
   const typeOptions = [
     { value: '', label: d.challengeTypes.length ? '– Challenge-Typ wählen –' : '– noch keine Typen angelegt –' },
-    ...d.challengeTypes.map((t) => ({ value: t.id, label: `${firmName(d, t.firmId)} · ${t.name} · ${t.type} · ${money0(t.price)}${t.subscription ? '/Monat' : ''}` })),
+    ...d.challengeTypes.filter((t) => !t.archived || t.id === a.challengeTypeId).map((t) => ({ value: t.id, label: `${firmName(d, t.firmId)} · ${t.name} · ${t.type} · ${money0(t.price)}${t.subscription ? '/Monat' : ''}` })),
     { value: CUSTOM, label: 'Eigene Regeln / Eigenkonto (ohne Typ)' }
   ];
   const costTotal = a.cost.price + (a.cost.activationFee ?? 0);
@@ -128,7 +128,7 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Field label="Person">
+        <Field label="Kunde">
           <Select value={a.personId ?? ''} onChange={(e) => setA({ ...a, personId: e.target.value || null })} options={[{ value: '', label: '– keine –' }, ...d.persons.map((p) => ({ value: p.id, label: p.name }))]} />
         </Field>
         <Field label="Label">
@@ -201,7 +201,7 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
             <Select
               value={a.parentAccountId ?? ''}
               onChange={(e) => setA({ ...a, parentAccountId: e.target.value || null })}
-              options={[{ value: '', label: '–' }, ...d.accounts.filter((x) => x.id !== a.id).map((x) => ({ value: x.id, label: `${x.label} (${x.type})` }))]}
+              options={[{ value: '', label: '–' }, ...d.accounts.filter((x) => x.id !== a.id && (!x.archived || x.id === a.parentAccountId)).map((x) => ({ value: x.id, label: `${x.label} (${x.type})` }))]}
             />
           </Field>
           <Field label="Copier-Gruppe">

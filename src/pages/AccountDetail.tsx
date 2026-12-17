@@ -11,7 +11,7 @@ import { CashflowTable } from '../components/CashflowTable';
 import { Badge, Card, DataTable, Kpi, PageHeader, Progress, Tabs, statusTone } from '../components/ui';
 import { DailyPnlBars, EquityChart } from '../components/charts';
 import { CalendarHeatmap } from '../components/CalendarHeatmap';
-import { deleteAccountCascade } from '../db/repo';
+import { deleteAccountCascade , setAccountArchived } from '../db/repo';
 import type { Account, CashFlow, Trade } from '../db/types';
 import { DRAWDOWN_TYPES } from '../db/types';
 import { accountChain, isIncome } from '../lib/calc/metrics';
@@ -62,7 +62,7 @@ export default function AccountDetail() {
         sub={
           <span className="flex flex-wrap items-center gap-2">
             <PersonBadge d={d} personId={a.personId} className="!text-sm" /> ·
-            {firmName(d, a.firmId)} · {a.accountId} · {a.platform} · {kUsd(a.accountSize)} · {typeLabel(a.type)} <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge>
+            {firmName(d, a.firmId)} · {a.accountId} · {a.platform} · {kUsd(a.accountSize)} · {typeLabel(a.type)} <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge>{a.archived && <Badge tone="warn">archiviert</Badge>}
             {a.tags.map((t) => (
               <Badge key={t}>{t}</Badge>
             ))}
@@ -85,6 +85,7 @@ export default function AccountDetail() {
               + Folge-Account
             </button>
             <button className="btn" onClick={() => setEdit(a)}>Bearbeiten</button>
+            <button className="btn" onClick={() => setAccountArchived(a.id, !a.archived)}>{a.archived ? 'Wiederherstellen' : 'Archivieren'}</button>
             <button
               className="btn btn-danger"
               onClick={async () => {

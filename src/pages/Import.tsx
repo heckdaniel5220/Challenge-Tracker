@@ -117,7 +117,7 @@ export default function ImportPage() {
             />
           </Field>
           <Field label="Standard-Account" hint="für Zeilen ohne/unbekannte Account-Spalte">
-            <Select value={defaultAcc} onChange={(e) => setDefaultAcc(e.target.value)} options={[{ value: '', label: '–' }, ...d.accounts.map((a) => ({ value: a.id, label: `${a.label} (${a.accountId})` }))]} />
+            <Select value={defaultAcc} onChange={(e) => setDefaultAcc(e.target.value)} options={[{ value: '', label: '–' }, ...d.openAccounts.map((a) => ({ value: a.id, label: `${a.label} (${a.accountId})` }))]} />
           </Field>
         </div>
       </Card>
@@ -146,7 +146,7 @@ export default function ImportPage() {
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {rawAccounts.map((raw) => (
                   <Field key={raw} label={raw}>
-                    <Select value={accountMap[raw] ?? ''} onChange={(e) => setAccountMap({ ...accountMap, [raw]: e.target.value })} options={[{ value: '', label: '– Standard-Account –' }, ...d.accounts.map((a) => ({ value: a.id, label: a.label }))]} />
+                    <Select value={accountMap[raw] ?? ''} onChange={(e) => setAccountMap({ ...accountMap, [raw]: e.target.value })} options={[{ value: '', label: '– Standard-Account –' }, ...d.openAccounts.map((a) => ({ value: a.id, label: a.label }))]} />
                   </Field>
                 ))}
               </div>

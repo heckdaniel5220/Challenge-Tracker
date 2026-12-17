@@ -19,7 +19,7 @@ export function FilterBar({ d, show }: { d: AppData; show?: ('date' | 'person' |
         </>
       )}
       {s.has('person') && d.persons.length > 0 && (
-        <MultiSelect placeholder="Person" value={f.personIds} onChange={(v) => patch({ personIds: v })} options={[...d.persons.map((p) => ({ value: p.id, label: p.name })), { value: '__none__', label: '– ohne Person –' }]} />
+        <MultiSelect placeholder="Kunde" value={f.personIds} onChange={(v) => patch({ personIds: v })} options={[...d.persons.map((p) => ({ value: p.id, label: p.name })), { value: '__none__', label: '– ohne Kunde –' }]} />
       )}
       {s.has('firm') && <MultiSelect placeholder="Firma" value={f.firmIds} onChange={(v) => patch({ firmIds: v })} options={d.firms.map((x) => ({ value: x.id, label: x.name }))} />}
       {s.has('status') && <MultiSelect placeholder="Status" value={f.statuses} onChange={(v) => patch({ statuses: v as never })} options={ACCOUNT_STATUSES} />}

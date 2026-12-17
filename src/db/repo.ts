@@ -182,3 +182,17 @@ export async function deleteChallengeType(id: string): Promise<void> {
     await db.challengeTypes.delete(id);
   });
 }
+
+// ---------- archive / CRM ----------
+export async function setAccountArchived(id: string, archived: boolean): Promise<void> {
+  await db.accounts.update(id, { archived });
+}
+
+/** Delete a client: accounts stay (without person), settlements are removed. */
+export async function deletePerson(id: string): Promise<void> {
+  await db.transaction('rw', db.accounts, db.persons, db.settlements, async () => {
+    await db.accounts.where('personId').equals(id).modify({ personId: null });
+    await db.settlements.where('personId').equals(id).delete();
+    await db.persons.delete(id);
+  });
+}

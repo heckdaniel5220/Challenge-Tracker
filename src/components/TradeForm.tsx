@@ -56,7 +56,7 @@ export function TradeForm({ initial, d, onClose, defaultAccountId }: { initial?:
     >
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Field label="Account">
-          <Select value={inp.accountId} onChange={(e) => set({ accountId: e.target.value })} options={d.accounts.map((a) => ({ value: a.id, label: a.label }))} />
+          <Select value={inp.accountId} onChange={(e) => set({ accountId: e.target.value })} options={d.openAccounts.map((a) => ({ value: a.id, label: a.label }))} />
         </Field>
         <Field label="Kontrakt" hint="z. B. MNQZ26, NQH27">
           <Input value={inp.contract} onChange={(e) => set({ contract: e.target.value.toUpperCase() })} />

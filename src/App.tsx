@@ -20,6 +20,7 @@ import SubscriptionsPage from './pages/Subscriptions';
 import InstrumentsPage from './pages/Instruments';
 import SettingsPage from './pages/Settings';
 import PersonsPage from './pages/Persons';
+import PersonDetailPage from './pages/PersonDetail';
 import { ensureInstruments } from './db/db';
 import { Wordmark } from './components/Logo';
 import { ArrowLeftRight, Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate } from 'lucide-react';
@@ -27,8 +28,8 @@ import { ArrowLeftRight, Building2, Copy, LayoutDashboard, List, Lock, Menu, Ref
 const NAV = [
   { group: 'Übersicht', items: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/risk', label: 'Risiko', icon: ShieldAlert },
-    { to: '/persons', label: 'Personen', icon: Users }
+    { to: '/persons', label: 'Kunden', icon: Users },
+    { to: '/risk', label: 'Risiko', icon: ShieldAlert }
   ] },
   { group: 'Daten', items: [
     { to: '/accounts', label: 'Accounts', icon: Layers },
@@ -119,6 +120,7 @@ function Shell() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/risk" element={<RiskPage />} />
             <Route path="/persons" element={<PersonsPage />} />
+            <Route path="/persons/:id" element={<PersonDetailPage />} />
             <Route path="/accounts" element={<AccountsPage />} />
             <Route path="/accounts/:id" element={<AccountDetail />} />
             <Route path="/firms" element={<FirmsPage />} />

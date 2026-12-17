@@ -10,7 +10,9 @@ describe('demo data & backup (IndexedDB)', () => {
   it('creates the specified demo set', async () => {
     await loadDemoData();
     expect(await db.firms.count()).toBe(4);
-    expect(await db.persons.count()).toBe(3);
+    expect(await db.persons.count()).toBe(4);
+    expect(await db.settlements.count()).toBe(1);
+    expect(await db.challengeTypes.count()).toBe(7);
     expect((await db.accounts.toArray()).every((a) => !!a.personId)).toBe(true);
     expect(await db.accounts.count()).toBe(10);
     expect(await db.trades.count()).toBe(120);

@@ -5,7 +5,8 @@ import { PersonBadge } from '../components/PersonBadge';
 import { useFiltered } from '../state/filters';
 import { FilterBar } from '../components/FilterBar';
 import { AccountForm, newAccount } from '../components/AccountForm';
-import { Badge, Card, DataTable, PageHeader, statusTone, type Column } from '../components/ui';
+import { Badge, Card, DataTable, PageHeader, Tabs, statusTone, type Column } from '../components/ui';
+import { AccountActions } from '../components/AccountActions';
 import { ACCOUNT_STATUSES, ACCOUNT_TYPES, type Account } from '../db/types';
 import { money0, kUsd } from '../lib/format';
 import { formatDateDe } from '../lib/calc/time';
@@ -19,6 +20,9 @@ export default function AccountsPage() {
   const f = useFiltered(d);
   const nav = useNavigate();
   const [edit, setEdit] = useState<Account | null>(null);
+  const [tab, setTab] = useState<'open' | 'archived' | 'all'>('open');
+  const rows = f.accounts.filter((a) => (tab === 'all' ? true : tab === 'archived' ? !!a.archived : !a.archived));
+  const archivedCount = f.accounts.filter((a) => a.archived).length;
   const cost = (id: string) => d.cashflows.filter((c) => c.accountId === id && c.type !== 'Payout' && c.type !== 'Refund').reduce((s, c) => s + c.amount, 0);
   const paid = (id: string) => d.cashflows.filter((c) => c.accountId === id && c.type === 'Payout').reduce((s, c) => s + c.amount, 0);
   const cols: Column<Account>[] = [
@@ -35,7 +39,7 @@ export default function AccountsPage() {
         </div>
       )
     },
-    { key: 'person', label: 'Person', sort: (a) => personName(d, a.personId), render: (a) => <PersonBadge d={d} personId={a.personId} /> },
+    { key: 'person', label: 'Kunde', sort: (a) => personName(d, a.personId), render: (a) => <PersonBadge d={d} personId={a.personId} /> },
     { key: 'firm', label: 'Firma', sort: (a) => firmName(d, a.firmId), render: (a) => firmName(d, a.firmId) },
     { key: 'ctype', label: 'Challenge-Typ', sort: (a) => d.challengeTypeById.get(a.challengeTypeId ?? '')?.name ?? '', render: (a) => <span>{d.challengeTypeById.get(a.challengeTypeId ?? '')?.name ?? <span className="text-muted">individuell</span>}</span> },
     { key: 'type', label: 'Phase', sort: (a) => a.type, render: (a) => typeLabel(a.type) },
@@ -48,13 +52,14 @@ export default function AccountsPage() {
     { key: 'paid', label: 'Payouts', align: 'right', sort: (a) => paid(a.id), render: (a) => money0(paid(a.id)) },
     { key: 'trades', label: 'Trades', align: 'right', sort: (a) => stats.get(a.id)?.tradeCount, render: (a) => stats.get(a.id)?.tradeCount ?? 0 },
     { key: 'date', label: 'Kauf', sort: (a) => a.purchaseDate, render: (a) => <span className="text-xs">{formatDateDe(a.purchaseDate)}</span> },
-    { key: 'tags', label: 'Tags', render: (a) => <div className="flex flex-wrap gap-1">{a.tags.map((t) => <Badge key={t}>{t}</Badge>)}</div> }
+    { key: 'tags', label: 'Tags', render: (a) => <div className="flex flex-wrap gap-1">{a.archived && <Badge tone="warn">archiv</Badge>}{a.tags.map((t) => <Badge key={t}>{t}</Badge>)}</div> },
+    { key: 'act', label: '', align: 'right', render: (a) => <AccountActions a={a} /> }
   ];
   return (
     <div>
       <PageHeader
         title="Accounts"
-        sub={`${f.accounts.length} von ${d.accounts.length}`}
+        sub={`${rows.length} angezeigt · ${d.accounts.length} gesamt`}
         actions={
           <button className="btn btn-primary" onClick={() => setEdit(newAccount(d.firms[0]?.id ?? ''))}>
             + Account
@@ -62,8 +67,17 @@ export default function AccountsPage() {
         }
       />
       <FilterBar d={d} show={['person', 'firm', 'status', 'type', 'platform', 'tags', 'copier']} />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: 'open', label: `Laufend (${f.accounts.length - archivedCount})` },
+          { value: 'archived', label: `Archiv (${archivedCount})` },
+          { value: 'all', label: 'Alle' }
+        ]}
+      />
       <Card bodyClass="p-0">
-        <DataTable rows={f.accounts} columns={cols} rowKey={(a) => a.id} onRowClick={(a) => nav(`/accounts/${a.id}`)} initialSort={{ key: 'date', dir: 'desc' }} />
+        <DataTable rows={rows} rowClass={(a) => (a.archived ? 'opacity-55' : '')} columns={cols} rowKey={(a) => a.id} onRowClick={(a) => nav(`/accounts/${a.id}`)} initialSort={{ key: 'date', dir: 'desc' }} />
       </Card>
       {edit && <AccountForm initial={edit} d={d} onClose={() => setEdit(null)} />}
     </div>

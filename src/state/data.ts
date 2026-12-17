@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db } from '../db/db';
-import type { Person, Account, ChallengeType, CashFlow, CopierGroup, Firm, FxRate, HedgeGroup, Instrument, Trade } from '../db/types';
+import type { Person, Account, ChallengeType, Settlement, CashFlow, CopierGroup, Firm, FxRate, HedgeGroup, Instrument, Trade } from '../db/types';
 import { computeAccountStats, type AccountStats } from '../lib/calc/account';
 import { todayBerlin } from '../lib/calc/time';
 
@@ -17,6 +17,9 @@ export interface AppData {
   fxRates: FxRate[];
   persons: Person[];
   challengeTypes: ChallengeType[];
+  settlements: Settlement[];
+  /** Not archived – for dropdowns */
+  openAccounts: Account[];
   challengeTypeById: Map<string, ChallengeType>;
   personById: Map<string, Person>;
   firmById: Map<string, Firm>;
@@ -35,8 +38,9 @@ export function useData(): AppData {
   const fxRates = useLiveQuery(() => db.fxRates.orderBy('month').toArray(), []);
   const persons = useLiveQuery(() => db.persons.toArray(), []);
   const challengeTypes = useLiveQuery(() => db.challengeTypes.toArray(), []);
+  const settlements = useLiveQuery(() => db.settlements.orderBy('date').toArray(), []);
   return useMemo(() => {
-    const ready = !!(instruments && firms && accounts && cashflows && trades && hedgeGroups && copierGroups && fxRates && persons && challengeTypes);
+    const ready = !!(instruments && firms && accounts && cashflows && trades && hedgeGroups && copierGroups && fxRates && persons && challengeTypes && settlements);
     const f = firms ?? [];
     const a = (accounts ?? []).slice().sort((x, y) => x.label.localeCompare(y.label));
     const i = instruments ?? [];
@@ -45,6 +49,8 @@ export function useData(): AppData {
       instruments: i,
       firms: f.slice().sort((x, y) => x.name.localeCompare(y.name)),
       accounts: a,
+      openAccounts: a.filter((x) => !x.archived),
+      settlements: settlements ?? [],
       cashflows: cashflows ?? [],
       trades: trades ?? [],
       hedgeGroups: hedgeGroups ?? [],
@@ -58,7 +64,7 @@ export function useData(): AppData {
       accountById: new Map(a.map((x) => [x.id, x])),
       instrumentByRoot: new Map(i.map((x) => [x.root, x]))
     };
-  }, [instruments, firms, accounts, cashflows, trades, hedgeGroups, copierGroups, fxRates, persons, challengeTypes]);
+  }, [instruments, firms, accounts, cashflows, trades, hedgeGroups, copierGroups, fxRates, persons, challengeTypes, settlements]);
 }
 
 /** Stats for all accounts (always over the full trade history – risk is a current state). */

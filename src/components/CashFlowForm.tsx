@@ -20,7 +20,7 @@ export function CashFlowForm({ initial, d, onClose }: { initial: CashFlow; d: Ap
     await db.cashflows.put(c);
     onClose();
   };
-  const accounts = d.accounts.filter((a) => !c.firmId || a.firmId === c.firmId);
+  const accounts = d.accounts.filter((a) => (!a.archived || a.id === c.accountId) && (!c.firmId || a.firmId === c.firmId));
   return (
     <Modal
       title={d.cashflows.some((x) => x.id === c.id) ? 'Cashflow bearbeiten' : 'Neuer Cashflow'}

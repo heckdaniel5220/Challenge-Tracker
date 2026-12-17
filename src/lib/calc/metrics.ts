@@ -103,7 +103,7 @@ export function costPerOutcome(totalCost: number, count: number): number | null 
 }
 
 export function isActive(a: Account): boolean {
-  return a.status === 'active' || a.status === 'funded';
+  return !a.archived && (a.status === 'active' || a.status === 'funded');
 }
 
 /** Sum of accountSize of active PA/Live accounts. */

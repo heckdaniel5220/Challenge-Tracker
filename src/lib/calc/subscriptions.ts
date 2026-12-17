@@ -12,7 +12,7 @@ export function nextBillingDate(billingDay: number, today: string): string {
 }
 
 export function hasRunningSubscription(a: Account): boolean {
-  return !!a.cost?.subscription && (a.cost.subscriptionAmount ?? 0) > 0;
+  return !a.archived && !!a.cost?.subscription && (a.cost.subscriptionAmount ?? 0) > 0;
 }
 
 /** Subscription should be cancelled: eval that is failed / passed / violation / closed but abo still flagged. */

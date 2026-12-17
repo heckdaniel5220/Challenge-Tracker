@@ -11,7 +11,7 @@ export function personColor(d: AppData, personId: string): string {
 
 /** Name of the person a challenge is registered to, with a colour dot (identity is never colour-only: the name is always shown). */
 export function PersonBadge({ d, personId, className = '' }: { d: AppData; personId?: string | null; className?: string }) {
-  if (!personId || !d.personById.has(personId)) return <span className={`text-xs text-muted ${className}`}>ohne Person</span>;
+  if (!personId || !d.personById.has(personId)) return <span className={`text-xs text-muted ${className}`}>ohne Kunde</span>;
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs ${className}`}>
       <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: personColor(d, personId) }} />

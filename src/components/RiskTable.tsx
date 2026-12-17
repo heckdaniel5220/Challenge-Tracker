@@ -26,7 +26,7 @@ export function RiskTable({ stats, d }: { stats: AccountStats[]; d: AppData }) {
     },
     {
       key: 'person',
-      label: 'Person',
+      label: 'Kunde',
       sort: (s) => personName(d, s.account.personId),
       render: (s) => <PersonBadge d={d} personId={s.account.personId} />
     },

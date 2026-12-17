@@ -1,5 +1,5 @@
 import { db, uid } from './db';
-import type { Person, Account, ChallengeType, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, HedgeGroup, Instrument, Trade } from './types';
+import type { Person, Account, ChallengeType, Settlement, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, HedgeGroup, Instrument, Trade } from './types';
 import { buildTrade, clearAllData, type TradeInput } from './repo';
 import { addDays, todayBerlin, weekdayOf, zonedToUtc } from '../lib/calc/time';
 
@@ -121,15 +121,29 @@ export async function loadDemoData(): Promise<void> {
   const link: [ChallengeType, Account[]][] = [[ctApex50, [E1, E2]], [ctApexPa, [P1]], [ctApex100, [E3]], [ctTop50, [E4, E6]], [ctTopXfa, [P2]], [ctTradeify, [E5]], [ctLucid, [E7]]];
   for (const [ct, accs] of link) for (const a of accs) a.challengeTypeId = ct.id;
   const persons: Person[] = [
-    { id: uid(), name: 'Ich', notes: 'eigene Accounts', color: '#338ced' },
-    { id: uid(), name: 'Max M.', email: 'max@example.com', notes: 'Bruder – Apex + Lucid', color: '#e76624' },
-    { id: uid(), name: 'Lisa K.', email: 'lisa@example.com', notes: 'Topstep-Accounts', color: '#00a888' }
+    { id: uid(), name: 'Ich', notes: 'eigene Accounts', color: '#338ced', status: 'active', deal: null, log: [], since: days[0] },
+    {
+      id: uid(), name: 'Max M.', email: 'max@example.com', messenger: '@max_trades', phone: '+49 151 0000000', notes: 'Apex + Lucid. Zahlt Evals selbst, Payouts gehen an ihn.', color: '#e76624', status: 'active', since: days[0],
+      deal: { myPct: 30, base: 'payouts', payoutsTo: 'client', costsPaidBy: 'client' },
+      log: [
+        { id: uid(), at: `${days[60]}T17:30:00.000Z`, text: 'Call: will 2 weitere Apex-Evals, Budget 400 $' },
+        { id: uid(), at: `${days[38]}T09:10:00.000Z`, text: 'Erster Payout durch – Anteil per PayPal angefragt' }
+      ]
+    },
+    {
+      id: uid(), name: 'Lisa K.', email: 'lisa@example.com', messenger: 'Discord lisa.k', notes: 'Topstep. Ich zahle die Kosten, Split auf Gewinn.', color: '#00a888', status: 'active', since: days[2],
+      deal: { myPct: 50, base: 'profit', payoutsTo: 'client', costsPaidBy: 'me' },
+      log: [{ id: uid(), at: `${days[50]}T12:00:00.000Z`, text: 'XFA-Payout 900 $ bestätigt' }]
+    },
+    { id: uid(), name: 'Tom R.', messenger: '@tomr', notes: 'Interessiert an 3× 50k, meldet sich nach Gehalt.', color: '#9887ef', status: 'lead', deal: { myPct: 40, base: 'payouts', payoutsTo: 'client', costsPaidBy: 'client' }, log: [{ id: uid(), at: `${days[66]}T19:00:00.000Z`, text: 'Erstgespräch, Konditionen 40/60 geschickt' }], since: days[66] }
   ];
   const [ich, max, lisa] = persons;
   for (const a of [E3, E4, E5, OWN]) a.personId = ich.id;
   for (const a of [E1, P1, E2, E7]) a.personId = max.id;
   for (const a of [E6, P2]) a.personId = lisa.id;
   copier.leaderAccountId = E3.id;
+  E2.archived = true; // failed eval – archived, history stays
+  const settlements: Settlement[] = [{ id: uid(), personId: max.id, date: days[40], amount: 300, direction: 'fromClient', notes: 'PayPal – Anteil 1. Payout' }];
 
   const firmOf = (a: Account) => firms.find((f) => f.id === a.firmId) ?? null;
   const base: Record<string, number> = { NQ: 21000, MNQ: 21000, ES: 6000, MES: 6000 };
@@ -238,8 +252,9 @@ export async function loadDemoData(): Promise<void> {
     fx.push({ month: d.toISOString().slice(0, 7), usdEur: +(0.86 + R() * 0.06).toFixed(4) });
   }
 
-  await db.transaction('rw', [db.persons, db.challengeTypes, db.firms, db.accounts, db.trades, db.cashflows, db.hedgeGroups, db.copierGroups, db.fxRates], async () => {
+  await db.transaction('rw', [db.persons, db.settlements, db.challengeTypes, db.firms, db.accounts, db.trades, db.cashflows, db.hedgeGroups, db.copierGroups, db.fxRates], async () => {
     await db.persons.bulkPut(persons);
+    await db.settlements.bulkPut(settlements);
     await db.challengeTypes.bulkPut(challengeTypes);
     await db.firms.bulkPut(firms);
     await db.accounts.bulkPut(accounts);

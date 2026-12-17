@@ -128,15 +128,62 @@ export interface ChallengeType {
   /** Type used for the follow-up account after passing (e.g. Eval → PA) */
   nextTypeId?: string | null;
   notes?: string;
+  archived?: boolean;
 }
 
+export type ClientStatus = 'lead' | 'active' | 'paused' | 'ended';
+export const CLIENT_STATUSES: { value: ClientStatus; label: string }[] = [
+  { value: 'lead', label: 'Interessent' },
+  { value: 'active', label: 'aktiv' },
+  { value: 'paused', label: 'pausiert' },
+  { value: 'ended', label: 'beendet' }
+];
+
+/** Profit split agreed with a client. */
+export interface ClientDeal {
+  /** My share in % (0–100) */
+  myPct: number;
+  /** payouts: split on gross payouts, costs stay with whoever paid them. profit: split on payouts − costs (costs shared). */
+  base: 'payouts' | 'profit';
+  /** Who receives the payouts from the firm */
+  payoutsTo: 'client' | 'me';
+  /** Who pays evals, resets, activation etc. */
+  costsPaidBy: 'client' | 'me';
+}
+
+export interface ClientLogEntry {
+  id: string;
+  at: string; // ISO
+  text: string;
+}
+
+/** A person = client in the CRM. Accounts (challenges) are registered to a person. */
 export interface Person {
   id: string;
   name: string;
   email?: string;
+  phone?: string;
+  /** Telegram / Discord / WhatsApp handle */
+  messenger?: string;
   notes?: string;
   /** UI color for badges */
   color?: string;
+  status?: ClientStatus;
+  deal?: ClientDeal | null;
+  log?: ClientLogEntry[];
+  archived?: boolean;
+  since?: string; // YYYY-MM-DD
+}
+
+/** Money moved between me and a client to settle the split. */
+export interface Settlement {
+  id: string;
+  personId: string;
+  date: string; // YYYY-MM-DD
+  /** Always positive, USD */
+  amount: number;
+  direction: 'fromClient' | 'toClient';
+  notes?: string;
 }
 
 export interface Account {
@@ -164,6 +211,8 @@ export interface Account {
   copierGroupId?: string | null;
   tags: string[];
   notes?: string;
+  /** Hidden from lists, risk and dropdowns; cashflows/trades stay in all totals */
+  archived?: boolean;
 }
 
 export interface CredentialFields {

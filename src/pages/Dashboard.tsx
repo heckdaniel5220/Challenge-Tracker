@@ -185,7 +185,7 @@ export default function Dashboard() {
       </div>
 
       {d.persons.length > 0 && (
-        <Card title="Pro Person" className="mt-4" bodyClass="p-0" actions={<Link to="/persons" className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg">Personen verwalten →</Link>}>
+        <Card title="Pro Kunde" className="mt-4" bodyClass="p-0" actions={<Link to="/persons" className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg">Kunden-CRM →</Link>}>
           <PersonTable d={d} accounts={f.accounts} cashflows={f.cashflows} trades={f.trades} stats={stats} ccy={ccy} onSelect={(pid) => patch({ personIds: [pid] })} />
         </Card>
       )}

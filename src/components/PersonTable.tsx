@@ -7,6 +7,8 @@ import { cfValue, isActive } from '../lib/calc/metrics';
 import { usdToEur } from '../lib/calc/fx';
 import { money0, kUsd, type Ccy } from '../lib/format';
 import { DataTable, type Column } from './ui';
+import { Balance } from './Balance';
+import { computeDeal, dealLabel, personMoney } from '../lib/calc/deal';
 import { PersonBadge } from './PersonBadge';
 
 export function PersonTable({
@@ -43,8 +45,21 @@ export function PersonTable({
     const payout = accs.filter((a) => stats.get(a.id)?.payout.eligible).length;
     return { red, payout };
   };
+  // share in the filtered period (payouts/costs from the given cashflows), balance over all time & settlements (USD)
+  const mine = (pid: string) => {
+    const deal = d.personById.get(pid)?.deal;
+    if (!deal) return 0;
+    const r = rows.find((x) => x.personId === pid);
+    return r ? computeDeal(deal, r.payouts, r.invested - r.refunds, []).myShare : 0;
+  };
+  const balance = (pid: string) => {
+    const deal = d.personById.get(pid)?.deal;
+    if (!deal) return null;
+    const m = personMoney(pid, d.accounts, d.cashflows);
+    return computeDeal(deal, m.payouts, m.costs, d.settlements.filter((s) => s.personId === pid)).balance;
+  };
   const cols: Column<PersonSummary>[] = [
-    { key: 'p', label: 'Person', sort: (r) => d.personById.get(r.personId)?.name ?? 'zzz', render: (r) => (r.personId === NO_PERSON ? <span className="text-xs text-muted">ohne Person / nicht zugeordnet</span> : <PersonBadge d={d} personId={r.personId} className="!text-sm" />) },
+    { key: 'p', label: 'Kunde', sort: (r) => d.personById.get(r.personId)?.name ?? 'zzz', render: (r) => (r.personId === NO_PERSON ? <span className="text-xs text-muted">ohne Kunde / nicht zugeordnet</span> : <PersonBadge d={d} personId={r.personId} className="!text-sm" />) },
     {
       key: 'acc',
       label: 'Accounts aktiv',
@@ -64,6 +79,9 @@ export function PersonTable({
     { key: 'inv', label: 'Investiert', align: 'right', sort: (r) => r.invested, render: (r) => money0(r.invested, ccy) },
     { key: 'pay', label: 'Payouts', align: 'right', sort: (r) => r.payouts, render: (r) => money0(r.payouts, ccy) },
     { key: 'net', label: 'Netto', align: 'right', sort: (r) => r.net, render: (r) => <span className={r.net >= 0 ? 'text-pos' : 'text-neg'}>{money0(r.net, ccy)}</span> },
+    { key: 'deal', label: 'Split', render: (r) => <span className="num text-[12px] text-muted">{dealLabel(d.personById.get(r.personId)?.deal)}</span> },
+    { key: 'mine', label: 'Mein Anteil', align: 'right', sort: (r) => mine(r.personId), render: (r) => <span className="num">{d.personById.get(r.personId)?.deal ? money0(mine(r.personId), ccy) : '–'}</span> },
+    { key: 'bal', label: 'Saldo (gesamt)', align: 'right', sort: (r) => balance(r.personId) ?? 0, render: (r) => <Balance v={balance(r.personId)} /> },
     { key: 'pnl', label: 'Trading-PnL', align: 'right', sort: (r) => r.tradingPnl, render: (r) => <span className={r.tradingPnl >= 0 ? 'text-pos' : 'text-neg'}>{money0(r.tradingPnl, ccy)}</span> }
   ];
   return <DataTable rows={rows} columns={cols} rowKey={(r) => r.personId} onRowClick={onSelect ? (r) => onSelect(r.personId) : undefined} empty="Keine Daten" />;
