@@ -195,7 +195,7 @@ export default function SettingsPage() {
 
         <Card title="Daten">
           <p className="mb-3 text-sm text-muted">
-            {d.persons.length} Personen · {d.firms.length} Firmen · {d.accounts.length} Accounts · {d.trades.length} Trades · {d.cashflows.length} Cashflows · {d.hedgeGroups.length} Hedges · {d.copierGroups.length} Copier-Gruppen
+            {d.persons.length} Kunden · {d.firms.length} Firmen · {d.accounts.length} Accounts · {d.trades.length} Trades · {d.cashflows.length} Cashflows · {d.hedgeEntries.length} Hedge-Buchungen · {d.copierGroups.length} Copier-Gruppen
           </p>
           <div className="flex flex-wrap gap-2">
             <button

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
-import { useAccountStats, useData, firmName } from '../state/data';
+import { useAccountStats, useData, useHedge, accountCashNet, firmName } from '../state/data';
+import { Signed } from '../components/HedgePanel';
 import { clientRow } from '../state/clients';
 import { Badge, Card, DataTable, Field, Input, Kpi, Modal, NumInput, PageHeader, Select, Tabs, statusTone, type Column } from '../components/ui';
 import { PersonBadge } from '../components/PersonBadge';
@@ -24,6 +25,7 @@ export default function PersonDetailPage() {
   const { id = '' } = useParams();
   const d = useData();
   const stats = useAccountStats(d);
+  const hedge = useHedge(d);
   const nav = useNavigate();
   const [edit, setEdit] = useState<Person | null>(null);
   const [accEdit, setAccEdit] = useState<Account | null>(null);
@@ -64,6 +66,8 @@ export default function PersonDetailPage() {
     { key: 'bal', label: 'Balance', align: 'right', sort: (a) => stats.get(a.id)?.balance, render: (a) => <span className="num">{money0(stats.get(a.id)?.balance)}</span> },
     { key: 'buf', label: 'Abstand Liq.', align: 'right', sort: (a) => stats.get(a.id)?.distanceToLiq, render: (a) => { const s = stats.get(a.id); return <span className={`num ${s?.risk === 'red' ? 'text-neg' : s?.risk === 'yellow' ? 'text-warn' : ''}`}>{money0(s?.distanceToLiq)}</span>; } },
     { key: 'pay', label: 'Payouts', align: 'right', sort: (a) => paid(a.id), render: (a) => <span className="num">{money0(paid(a.id))}</span> },
+    { key: 'hedge', label: 'Hedge', align: 'right', sort: (a) => hedge.get(a.id)?.total ?? 0, render: (a) => (hedge.get(a.id)?.mode === 'none' ? <span className="text-muted">–</span> : <Signed v={hedge.get(a.id)?.total} />) },
+    { key: 'withHedge', label: 'Netto inkl. Hedge', align: 'right', sort: (a) => accountCashNet(d, a.id) + (hedge.get(a.id)?.total ?? 0), render: (a) => <Signed v={accountCashNet(d, a.id) + (hedge.get(a.id)?.total ?? 0)} /> },
     { key: 'act', label: '', align: 'right', render: (a) => <AccountActions a={a} /> }
   ];
   function paid(accId: string) {

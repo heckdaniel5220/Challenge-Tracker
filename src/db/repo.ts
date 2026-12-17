@@ -27,6 +27,7 @@ export interface TradeInput {
   strategyTag?: string;
   notes?: string;
   hedgeGroupId?: string | null;
+  hedgeForAccountId?: string | null;
   copierGroupId?: string | null;
   copierClusterId?: string | null;
   source?: string;
@@ -82,6 +83,7 @@ export function buildTrade(input: TradeInput, instruments: Instrument[], firm?: 
     sessionDate: tradingDay(input.entryTime),
     notes: input.notes ?? '',
     hedgeGroupId: input.hedgeGroupId ?? null,
+    hedgeForAccountId: input.hedgeForAccountId ?? null,
     copierGroupId: input.copierGroupId ?? null,
     copierClusterId: input.copierClusterId ?? null,
     source: input.source ?? 'manual'
@@ -93,8 +95,10 @@ export function tradeToInput(t: Trade): TradeInput {
 }
 
 export async function deleteAccountCascade(id: string): Promise<void> {
-  await db.transaction('rw', [db.accounts, db.trades, db.credentials, db.cashflows], async () => {
+  await db.transaction('rw', [db.accounts, db.trades, db.credentials, db.cashflows, db.hedgeEntries], async () => {
     await db.trades.where('accountId').equals(id).delete();
+    await db.hedgeEntries.where('accountId').equals(id).delete();
+    await db.accounts.filter((a) => a.hedgeAccountId === id).modify({ hedgeAccountId: null });
     await db.credentials.where('accountId').equals(id).delete();
     await db.cashflows.where('accountId').equals(id).modify({ accountId: null });
     await db.accounts.where('parentAccountId').equals(id).modify({ parentAccountId: null });

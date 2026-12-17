@@ -1,5 +1,5 @@
 import { db, uid } from './db';
-import type { Person, Account, ChallengeType, Settlement, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, HedgeGroup, Instrument, Trade } from './types';
+import type { Person, Account, ChallengeType, Settlement, HedgeEntry, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, Instrument, Trade } from './types';
 import { buildTrade, clearAllData, type TradeInput } from './repo';
 import { addDays, todayBerlin, weekdayOf, zonedToUtc } from '../lib/calc/time';
 
@@ -143,6 +143,19 @@ export async function loadDemoData(): Promise<void> {
   for (const a of [E6, P2]) a.personId = lisa.id;
   copier.leaderAccountId = E3.id;
   E2.archived = true; // failed eval – archived, history stays
+  // every challenge is hedged: Lucid on the own AMP account, Apex PA against Apex Eval #2 (both matched by time), the rest booked manually
+  E7.hedgeAccountId = OWN.id;
+  P1.hedgeAccountId = E2.id;
+  const he = (acc: Account, date: string, amount: number, notes: string): HedgeEntry => ({ id: uid(), accountId: acc.id, date, amount, notes });
+  const hedgeEntries: HedgeEntry[] = [
+    he(E1, days[10], -180, 'MNQ-Hedge auf IBKR, Eval bestanden'),
+    he(E2, days[26], 140, 'ES-Hedge auf IBKR vor Reset'),
+    he(E3, days[50], -95, 'Copier-Gegenseite auf IBKR'),
+    he(E4, days[52], -60, 'Copier-Gegenseite auf IBKR'),
+    he(E5, days[52], -55, 'Copier-Gegenseite auf IBKR'),
+    he(E6, days[14], -210, 'Combine bestanden, Hedge-Verlust'),
+    he(P2, days[48], -120, 'XFA vor Payout abgesichert')
+  ];
   const settlements: Settlement[] = [{ id: uid(), personId: max.id, date: days[40], amount: 300, direction: 'fromClient', notes: 'PayPal – Anteil 1. Payout' }];
 
   const firmOf = (a: Account) => firms.find((f) => f.id === a.firmId) ?? null;
@@ -193,17 +206,15 @@ export async function loadDemoData(): Promise<void> {
   });
 
   // --- hedge groups (4 trades)
-  const hg1: HedgeGroup = { id: uid(), name: 'Lucid vs. Eigenkonto NQ', goal: 'Lucid-Eval bestehen, Verlust über Eigenkonto absichern', notes: 'NQ 1 Long gegen 10 MNQ Short', outcomes: { [E7.id]: 'failed', [OWN.id]: 'passed' }, closed: true, createdAt: new Date().toISOString() };
-  const hg2: HedgeGroup = { id: uid(), name: 'Apex PA vs. Apex Eval #2 ES', goal: 'Eval #2 opfern, PA-Buffer aufbauen', notes: '', outcomes: { [P1.id]: 'passed', [E2.id]: 'failed' }, closed: true, createdAt: new Date().toISOString() };
   {
     const day = days[45];
     const t0 = Number(timeOn(day, 5));
-    add({ accountId: E7.id, contract: 'NQZ26', direction: 'Long', contracts: 1, entryTime: iso(String(t0)), exitTime: iso(String(t0 + 18 * 60000)), entryPrice: 21050, exitPrice: 20950, hedgeGroupId: hg1.id, strategyTag: 'Hedge' }, E7);
-    add({ accountId: OWN.id, contract: 'MNQZ26', direction: 'Short', contracts: 10, entryTime: iso(String(t0 + 40000)), exitTime: iso(String(t0 + 18 * 60000 + 5000)), entryPrice: 21049.5, exitPrice: 20950.75, hedgeGroupId: hg1.id, strategyTag: 'Hedge' }, OWN);
+    add({ accountId: E7.id, contract: 'NQZ26', direction: 'Long', contracts: 1, entryTime: iso(String(t0)), exitTime: iso(String(t0 + 18 * 60000)), entryPrice: 21050, exitPrice: 20950, strategyTag: 'Hedge' }, E7);
+    add({ accountId: OWN.id, contract: 'MNQZ26', direction: 'Short', contracts: 10, entryTime: iso(String(t0 + 40000)), exitTime: iso(String(t0 + 18 * 60000 + 5000)), entryPrice: 21049.5, exitPrice: 20950.75, hedgeForAccountId: E7.id, strategyTag: 'Hedge' }, OWN);
     const day2 = days[28];
     const t1 = Number(timeOn(day2, 60));
-    add({ accountId: P1.id, contract: 'ESZ26', direction: 'Long', contracts: 1, entryTime: iso(String(t1)), exitTime: iso(String(t1 + 25 * 60000)), entryPrice: 6010, exitPrice: 6034.5, hedgeGroupId: hg2.id, strategyTag: 'Hedge' }, P1);
-    add({ accountId: E2.id, contract: 'MESZ26', direction: 'Short', contracts: 10, entryTime: iso(String(t1 + 30000)), exitTime: iso(String(t1 + 25 * 60000 + 2000)), entryPrice: 6010.25, exitPrice: 6034.75, hedgeGroupId: hg2.id, strategyTag: 'Hedge' }, E2);
+    add({ accountId: P1.id, contract: 'ESZ26', direction: 'Long', contracts: 1, entryTime: iso(String(t1)), exitTime: iso(String(t1 + 25 * 60000)), entryPrice: 6010, exitPrice: 6034.5, strategyTag: 'Hedge' }, P1);
+    add({ accountId: E2.id, contract: 'MESZ26', direction: 'Short', contracts: 10, entryTime: iso(String(t1 + 30000)), exitTime: iso(String(t1 + 25 * 60000 + 2000)), entryPrice: 6010.25, exitPrice: 6034.75, strategyTag: 'Hedge' }, E2);
   }
 
   // --- regular trades: 72
@@ -252,7 +263,7 @@ export async function loadDemoData(): Promise<void> {
     fx.push({ month: d.toISOString().slice(0, 7), usdEur: +(0.86 + R() * 0.06).toFixed(4) });
   }
 
-  await db.transaction('rw', [db.persons, db.settlements, db.challengeTypes, db.firms, db.accounts, db.trades, db.cashflows, db.hedgeGroups, db.copierGroups, db.fxRates], async () => {
+  await db.transaction('rw', [db.persons, db.settlements, db.challengeTypes, db.firms, db.accounts, db.trades, db.cashflows, db.hedgeEntries, db.copierGroups, db.fxRates], async () => {
     await db.persons.bulkPut(persons);
     await db.settlements.bulkPut(settlements);
     await db.challengeTypes.bulkPut(challengeTypes);
@@ -260,7 +271,7 @@ export async function loadDemoData(): Promise<void> {
     await db.accounts.bulkPut(accounts);
     await db.trades.bulkPut(trades);
     await db.cashflows.bulkPut(cashflows);
-    await db.hedgeGroups.bulkPut([hg1, hg2]);
+    await db.hedgeEntries.bulkPut(hedgeEntries);
     await db.copierGroups.bulkPut([copier]);
     await db.fxRates.bulkPut(fx);
   });

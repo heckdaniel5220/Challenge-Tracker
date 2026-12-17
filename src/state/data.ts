@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db } from '../db/db';
-import type { Person, Account, ChallengeType, Settlement, CashFlow, CopierGroup, Firm, FxRate, HedgeGroup, Instrument, Trade } from '../db/types';
+import type { Person, Account, ChallengeType, Settlement, HedgeEntry, CashFlow, CopierGroup, Firm, FxRate, HedgeGroup, Instrument, Trade } from '../db/types';
 import { computeAccountStats, type AccountStats } from '../lib/calc/account';
+import { hedgeResults, type HedgeResult } from '../lib/calc/hedgeLink';
 import { todayBerlin } from '../lib/calc/time';
 
 export interface AppData {
@@ -18,6 +19,7 @@ export interface AppData {
   persons: Person[];
   challengeTypes: ChallengeType[];
   settlements: Settlement[];
+  hedgeEntries: HedgeEntry[];
   /** Not archived – for dropdowns */
   openAccounts: Account[];
   challengeTypeById: Map<string, ChallengeType>;
@@ -39,8 +41,9 @@ export function useData(): AppData {
   const persons = useLiveQuery(() => db.persons.toArray(), []);
   const challengeTypes = useLiveQuery(() => db.challengeTypes.toArray(), []);
   const settlements = useLiveQuery(() => db.settlements.orderBy('date').toArray(), []);
+  const hedgeEntries = useLiveQuery(() => db.hedgeEntries.orderBy('date').toArray(), []);
   return useMemo(() => {
-    const ready = !!(instruments && firms && accounts && cashflows && trades && hedgeGroups && copierGroups && fxRates && persons && challengeTypes && settlements);
+    const ready = !!(instruments && firms && accounts && cashflows && trades && hedgeGroups && copierGroups && fxRates && persons && challengeTypes && settlements && hedgeEntries);
     const f = firms ?? [];
     const a = (accounts ?? []).slice().sort((x, y) => x.label.localeCompare(y.label));
     const i = instruments ?? [];
@@ -51,6 +54,7 @@ export function useData(): AppData {
       accounts: a,
       openAccounts: a.filter((x) => !x.archived),
       settlements: settlements ?? [],
+      hedgeEntries: hedgeEntries ?? [],
       cashflows: cashflows ?? [],
       trades: trades ?? [],
       hedgeGroups: hedgeGroups ?? [],
@@ -64,7 +68,7 @@ export function useData(): AppData {
       accountById: new Map(a.map((x) => [x.id, x])),
       instrumentByRoot: new Map(i.map((x) => [x.root, x]))
     };
-  }, [instruments, firms, accounts, cashflows, trades, hedgeGroups, copierGroups, fxRates, persons, challengeTypes, settlements]);
+  }, [instruments, firms, accounts, cashflows, trades, hedgeGroups, copierGroups, fxRates, persons, challengeTypes, settlements, hedgeEntries]);
 }
 
 /** Stats for all accounts (always over the full trade history – risk is a current state). */
@@ -95,4 +99,16 @@ export function accountLabel(d: AppData, id: string | null | undefined): string 
 export function personName(d: AppData, personId: string | null | undefined): string {
   if (!personId) return '–';
   return d.personById.get(personId)?.name ?? '?';
+}
+
+/** Hedge result per challenge (all-time). */
+export function useHedge(d: AppData): Map<string, HedgeResult> {
+  return useMemo(() => hedgeResults(d.accounts, d.trades, d.hedgeEntries, d.instruments), [d.accounts, d.trades, d.hedgeEntries, d.instruments]);
+}
+
+/** Cashflow net of one account: payouts + refunds − costs (USD). */
+export function accountCashNet(d: AppData, accountId: string): number {
+  let n = 0;
+  for (const c of d.cashflows) if (c.accountId === accountId) n += c.type === 'Payout' || c.type === 'Refund' ? c.amount : -c.amount;
+  return Math.round(n * 100) / 100;
 }

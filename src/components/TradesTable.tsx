@@ -1,6 +1,8 @@
+import { useMemo } from 'react';
 import type { Trade } from '../db/types';
 import type { AppData } from '../state/data';
-import { accountLabel, personName } from '../state/data';
+import { accountLabel, personName, useHedge } from '../state/data';
+import { hedgeTradeIndex } from '../lib/calc/hedgeLink';
 import { formatBerlin, formatDateDe } from '../lib/calc/time';
 import { money, num } from '../lib/format';
 import { Badge, DataTable, type Column } from './ui';
@@ -24,7 +26,8 @@ export function TradesTable({
   maxHeight?: string;
   pageSize?: number;
 }) {
-  const hedgeName = (id?: string | null) => (id ? d.hedgeGroups.find((h) => h.id === id)?.name ?? 'Hedge' : '');
+  const hedge = useHedge(d);
+  const hedgeIdx = useMemo(() => hedgeTradeIndex(hedge), [hedge]);
   const copierName = (id?: string | null) => (id ? d.copierGroups.find((h) => h.id === id)?.name ?? 'Copier' : '');
   const allSel = !!selected && trades.length > 0 && trades.every((t) => selected.has(t.id));
   const cols: Column<Trade>[] = [];
@@ -97,7 +100,7 @@ export function TradesTable({
       label: 'Gruppen',
       render: (t) => (
         <div className="flex gap-1">
-          {t.hedgeGroupId && <Badge tone="warn" title={hedgeName(t.hedgeGroupId)}>H</Badge>}
+          {hedgeIdx.has(t.id) && <Badge tone="warn" title={`Hedge für ${d.accountById.get(hedgeIdx.get(t.id)!)?.label ?? ''}`}>H</Badge>}
           {t.copierGroupId && <Badge tone="accent" title={copierName(t.copierGroupId)}>C</Badge>}
         </div>
       )

@@ -213,6 +213,17 @@ export interface Account {
   notes?: string;
   /** Hidden from lists, risk and dropdowns; cashflows/trades stay in all totals */
   archived?: boolean;
+  /** Account where the opposite (hedge) positions for this challenge are traded */
+  hedgeAccountId?: string | null;
+}
+
+/** Manual hedge result for a challenge (e.g. hedge on a broker that isn't imported). Signed USD. */
+export interface HedgeEntry {
+  id: string;
+  accountId: string;
+  date: string; // YYYY-MM-DD
+  amount: number;
+  notes?: string;
 }
 
 export interface CredentialFields {
@@ -302,6 +313,8 @@ export interface Trade {
   sessionDate: string; // YYYY-MM-DD
   notes?: string;
   hedgeGroupId?: string | null;
+  /** Challenge this trade hedges. null/undefined = automatic matching, '-' = explicitly no hedge */
+  hedgeForAccountId?: string | null;
   copierGroupId?: string | null;
   /** Links trades that are copies of each other across accounts */
   copierClusterId?: string | null;

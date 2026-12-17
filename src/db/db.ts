@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Person, Account, ChallengeType, Settlement, CashFlow, CopierGroup, Credential, Firm, FxRate, HedgeGroup, Instrument, MetaEntry, Trade } from './types';
+import type { Person, Account, ChallengeType, Settlement, HedgeEntry, CashFlow, CopierGroup, Credential, Firm, FxRate, HedgeGroup, Instrument, MetaEntry, Trade } from './types';
 import { DEFAULT_INSTRUMENTS } from '../lib/calc/instruments';
 
 export class PropLedgerDB extends Dexie {
@@ -16,6 +16,7 @@ export class PropLedgerDB extends Dexie {
   persons!: Table<Person, string>;
   challengeTypes!: Table<ChallengeType, string>;
   settlements!: Table<Settlement, string>;
+  hedgeEntries!: Table<HedgeEntry, string>;
 
   constructor(name = 'prop-ledger') {
     super(name);
@@ -79,6 +80,33 @@ export class PropLedgerDB extends Dexie {
     // v5: CRM – settlements between me and clients
     this.version(5).stores({ settlements: 'id, personId, date' });
 
+    // v6: hedge per challenge – account.hedgeAccountId, trade.hedgeForAccountId, manual hedge entries.
+    // Old hedge groups are converted: in a 2-account group the trades of the "hedge side" (Own account,
+    // else the account with outcome 'failed') hedge the other account.
+    this.version(6)
+      .stores({
+        hedgeEntries: 'id, accountId, date',
+        trades: 'id, accountId, sessionDate, rootSymbol, externalId, hedgeGroupId, hedgeForAccountId, copierGroupId, copierClusterId, entryTime, [accountId+externalId], [accountId+sessionDate]'
+      })
+      .upgrade(async (tx) => {
+        const groups = (await tx.table('hedgeGroups').toArray()) as { id: string; outcomes: Record<string, string> }[];
+        for (const g of groups) {
+          const trades = (await tx.table('trades').where('hedgeGroupId').equals(g.id).toArray()) as Trade[];
+          const accIds = [...new Set(trades.map((t) => t.accountId))];
+          if (accIds.length !== 2) continue;
+          const accs = (await tx.table('accounts').bulkGet(accIds)) as (Account | undefined)[];
+          let hedgeIdx = accs.findIndex((a) => a?.type === 'Own');
+          if (hedgeIdx < 0) hedgeIdx = accIds.findIndex((id) => g.outcomes?.[id] === 'failed');
+          if (hedgeIdx < 0) continue;
+          const hedgeAcc = accIds[hedgeIdx];
+          const challenge = accIds[1 - hedgeIdx];
+          await tx.table('trades').where('hedgeGroupId').equals(g.id).modify((t: Trade) => {
+            if (t.accountId === hedgeAcc) t.hedgeForAccountId = challenge;
+          });
+          await tx.table('accounts').update(challenge, { hedgeAccountId: hedgeAcc });
+        }
+      });
+
     this.on('populate', (tx) => {
       tx.table('instruments').bulkAdd(DEFAULT_INSTRUMENTS);
     });
@@ -87,7 +115,7 @@ export class PropLedgerDB extends Dexie {
 
 export const db = new PropLedgerDB();
 
-export const DATA_TABLES = ['instruments', 'persons', 'firms', 'challengeTypes', 'accounts', 'credentials', 'cashflows', 'settlements', 'trades', 'hedgeGroups', 'copierGroups', 'fxRates', 'meta'] as const;
+export const DATA_TABLES = ['instruments', 'persons', 'firms', 'challengeTypes', 'accounts', 'credentials', 'cashflows', 'settlements', 'hedgeEntries', 'trades', 'hedgeGroups', 'copierGroups', 'fxRates', 'meta'] as const;
 export type DataTable = (typeof DATA_TABLES)[number];
 
 export function uid(): string {

@@ -16,7 +16,7 @@ describe('demo data & backup (IndexedDB)', () => {
     expect((await db.accounts.toArray()).every((a) => !!a.personId)).toBe(true);
     expect(await db.accounts.count()).toBe(10);
     expect(await db.trades.count()).toBe(120);
-    expect(await db.hedgeGroups.count()).toBe(2);
+    expect(await db.hedgeEntries.count()).toBe(7);
     expect(await db.copierGroups.count()).toBe(1);
     const copierId = (await db.copierGroups.toArray())[0].id;
     expect(await db.accounts.where('copierGroupId').equals(copierId).count()).toBe(3);

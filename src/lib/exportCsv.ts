@@ -61,7 +61,7 @@ export function tradesCsv(rows: Trade[], d: AppData): string {
         t.mfe ?? '',
         t.strategyTag ?? '',
         t.externalId ?? '',
-        t.hedgeGroupId ? d.hedgeGroups.find((h) => h.id === t.hedgeGroupId)?.name ?? '' : '',
+        t.hedgeForAccountId && t.hedgeForAccountId !== '-' ? d.accountById.get(t.hedgeForAccountId)?.label ?? '' : '',
         t.copierGroupId ? d.copierGroups.find((h) => h.id === t.copierGroupId)?.name ?? '' : '',
         t.flagged ? 'ja' : '',
         t.notes ?? ''

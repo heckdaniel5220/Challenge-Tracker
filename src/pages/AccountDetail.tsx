@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useAccountStats, useData, firmName } from '../state/data';
+import { useAccountStats, useData, useHedge, firmName } from '../state/data';
+import { HedgePanel, Signed } from '../components/HedgePanel';
 import { AccountForm, newAccount } from '../components/AccountForm';
 import { applyChallengeType } from '../lib/challengeType';
 import { CashFlowForm, newCashFlow } from '../components/CashFlowForm';
@@ -27,6 +28,7 @@ export default function AccountDetail() {
   const { id } = useParams();
   const d = useData();
   const stats = useAccountStats(d);
+  const hedge = useHedge(d);
   const nav = useNavigate();
   const [tab, setTab] = useState<Tab>('overview');
   const [edit, setEdit] = useState<Account | null>(null);
@@ -113,6 +115,18 @@ export default function AccountDetail() {
           sub={a.type === 'PA' || a.type === 'Live' ? (s.payout.eligible ? `netto ${money0(s.payout.maxNet)} · ${s.payoutsDone} bisher` : s.payout.missing[0]) : undefined}
         />
       </div>
+
+      {a.type !== 'Own' || hedge.get(a.id)?.total ? (
+        hedge.get(a.id) && <HedgePanel a={a} d={d} h={hedge.get(a.id)!} />
+      ) : null}
+      {d.accounts.some((x) => x.hedgeAccountId === a.id) && (
+        <p className="mt-3 text-[12px] text-muted">
+          Hedge-Konto für:{' '}
+          {d.accounts.filter((x) => x.hedgeAccountId === a.id).map((x, i) => (
+            <span key={x.id}>{i > 0 && ', '}<Link to={`/accounts/${x.id}`} className="text-fg hover:underline underline-offset-4">{x.label}</Link> <Signed v={hedge.get(x.id)?.tradePnl} /></span>
+          ))}
+        </p>
+      )}
 
       <div className="mt-4">
         <Tabs<Tab>

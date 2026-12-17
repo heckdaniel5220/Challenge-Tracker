@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useData } from '../state/data';
+import { useData, useHedge } from '../state/data';
+import { hedgeTradeIndex, NO_HEDGE } from '../lib/calc/hedgeLink';
 import { useFiltered } from '../state/filters';
 import { FilterBar } from '../components/FilterBar';
 import { TradesTable } from '../components/TradesTable';
 import { TradeForm } from '../components/TradeForm';
-import { HedgeCreateModal } from '../components/HedgeCreate';
 import { Card, Input, PageHeader, Select } from '../components/ui';
 import type { Trade } from '../db/types';
 import { db } from '../db/db';
@@ -21,7 +21,9 @@ export default function TradesPage() {
   const [special, setSpecial] = useState('');
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [edit, setEdit] = useState<Trade | 'new' | null>(null);
-  const [hedge, setHedge] = useState(false);
+  const hedge = useHedge(d);
+  const hedgeIdx = useMemo(() => hedgeTradeIndex(hedge), [hedge]);
+  const [hedgeTarget, setHedgeTarget] = useState('');
   const [copierTarget, setCopierTarget] = useState('');
 
   const rows = useMemo(() => {
@@ -29,7 +31,7 @@ export default function TradesPage() {
     return f.trades.filter((t) => {
       if (dir && t.direction !== dir) return false;
       if (special === 'flagged' && !t.flagged) return false;
-      if (special === 'hedge' && !t.hedgeGroupId) return false;
+      if (special === 'hedge' && !hedgeIdx.has(t.id)) return false;
       if (special === 'copier' && !t.copierGroupId) return false;
       if (special === 'win' && t.netPnl <= 0) return false;
       if (special === 'loss' && t.netPnl >= 0) return false;
@@ -37,7 +39,7 @@ export default function TradesPage() {
       const acc = d.accountById.get(t.accountId);
       return [t.contract, t.strategyTag, t.notes, t.externalId, acc?.label, acc?.accountId].some((x) => x && x.toLowerCase().includes(s));
     });
-  }, [f.trades, q, dir, special, d.accountById]);
+  }, [f.trades, q, dir, special, d.accountById, hedgeIdx]);
 
   const selTrades = rows.filter((t) => sel.has(t.id));
   const sum = rows.reduce((a, t) => a + t.netPnl, 0);
@@ -67,7 +69,7 @@ export default function TradesPage() {
             { value: 'win', label: 'Gewinner' },
             { value: 'loss', label: 'Verlierer' },
             { value: 'flagged', label: '⚑ PnL-Abweichung' },
-            { value: 'hedge', label: 'In Hedge-Gruppe' },
+            { value: 'hedge', label: 'Hedge-Trades' },
             { value: 'copier', label: 'Copier-Trades' }
           ]}
         />
@@ -75,8 +77,8 @@ export default function TradesPage() {
       {sel.size > 0 && (
         <div className="card mb-3 flex flex-wrap items-center gap-2 p-2">
           <span className="px-2 text-sm">{selTrades.length} ausgewählt · Netto {money(selTrades.reduce((a, t) => a + t.netPnl, 0))}</span>
-          <button className="btn btn-primary btn-sm" onClick={() => setHedge(true)}>Als Hedge gruppieren</button>
-          <button className="btn btn-sm" onClick={async () => { await db.trades.where('id').anyOf([...sel]).modify({ hedgeGroupId: null }); }}>Aus Hedge lösen</button>
+          <Select className="!w-56 !py-1 text-xs" value={hedgeTarget} onChange={(e) => setHedgeTarget(e.target.value)} options={[{ value: '', label: 'Hedge für Challenge …' }, ...d.openAccounts.filter((a) => a.type !== 'Own').map((a) => ({ value: a.id, label: a.label })), { value: NO_HEDGE, label: '– kein Hedge –' }, { value: '__auto__', label: '– automatisch –' }]} />
+          <button className="btn btn-sm" disabled={!hedgeTarget} onClick={async () => { await db.trades.where('id').anyOf([...sel]).modify({ hedgeForAccountId: hedgeTarget === '__auto__' ? null : hedgeTarget }); }}>Hedge zuweisen</button>
           <Select className="!w-48 !py-1 text-xs" value={copierTarget} onChange={(e) => setCopierTarget(e.target.value)} options={[{ value: '', label: 'Copier-Gruppe …' }, ...d.copierGroups.map((g) => ({ value: g.id, label: g.name }))]} />
           <button className="btn btn-sm" disabled={!copierTarget} onClick={async () => { await db.trades.where('id').anyOf([...sel]).modify({ copierGroupId: copierTarget }); }}>Copier zuweisen</button>
           <button className="btn btn-sm" onClick={async () => { await db.trades.where('id').anyOf([...sel]).modify({ copierGroupId: null, copierClusterId: null }); }}>Copier lösen</button>
@@ -88,7 +90,6 @@ export default function TradesPage() {
         <TradesTable trades={rows} d={d} selected={sel} onSelect={setSel} onEdit={(t) => setEdit(t)} maxHeight="70vh" />
       </Card>
       {edit && <TradeForm initial={edit === 'new' ? undefined : edit} d={d} onClose={() => setEdit(null)} />}
-      {hedge && <HedgeCreateModal tradeIds={[...sel]} d={d} onClose={(c) => { setHedge(false); if (c) setSel(new Set()); }} />}
     </div>
   );
 }

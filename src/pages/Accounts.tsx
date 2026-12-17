@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAccountStats, useData, firmName, personName } from '../state/data';
+import { useAccountStats, useData, useHedge, accountCashNet, firmName, personName } from '../state/data';
+import { Signed } from '../components/HedgePanel';
 import { PersonBadge } from '../components/PersonBadge';
 import { useFiltered } from '../state/filters';
 import { FilterBar } from '../components/FilterBar';
@@ -17,6 +18,7 @@ export const typeLabel = (s: string) => ACCOUNT_TYPES.find((x) => x.value === s)
 export default function AccountsPage() {
   const d = useData();
   const stats = useAccountStats(d);
+  const hedge = useHedge(d);
   const f = useFiltered(d);
   const nav = useNavigate();
   const [edit, setEdit] = useState<Account | null>(null);
@@ -50,6 +52,8 @@ export default function AccountsPage() {
     { key: 'pnl', label: 'Trading-PnL', align: 'right', sort: (a) => stats.get(a.id)?.tradingPnl, render: (a) => <span className={(stats.get(a.id)?.tradingPnl ?? 0) >= 0 ? 'text-pos' : 'text-neg'}>{money0(stats.get(a.id)?.tradingPnl)}</span> },
     { key: 'cost', label: 'Kosten', align: 'right', sort: (a) => cost(a.id), render: (a) => money0(cost(a.id)) },
     { key: 'paid', label: 'Payouts', align: 'right', sort: (a) => paid(a.id), render: (a) => money0(paid(a.id)) },
+    { key: 'hedge', label: 'Hedge', align: 'right', sort: (a) => hedge.get(a.id)?.total ?? 0, render: (a) => (hedge.get(a.id)?.mode === 'none' ? <span className="text-muted">–</span> : <Signed v={hedge.get(a.id)?.total} />) },
+    { key: 'withHedge', label: 'Netto inkl. Hedge', align: 'right', sort: (a) => accountCashNet(d, a.id) + (hedge.get(a.id)?.total ?? 0), render: (a) => <Signed v={accountCashNet(d, a.id) + (hedge.get(a.id)?.total ?? 0)} /> },
     { key: 'trades', label: 'Trades', align: 'right', sort: (a) => stats.get(a.id)?.tradeCount, render: (a) => stats.get(a.id)?.tradeCount ?? 0 },
     { key: 'date', label: 'Kauf', sort: (a) => a.purchaseDate, render: (a) => <span className="text-xs">{formatDateDe(a.purchaseDate)}</span> },
     { key: 'tags', label: 'Tags', render: (a) => <div className="flex flex-wrap gap-1">{a.archived && <Badge tone="warn">archiv</Badge>}{a.tags.map((t) => <Badge key={t}>{t}</Badge>)}</div> },

@@ -149,8 +149,12 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
         <Field label="Bezahlt $" hint={ct && a.cost.price !== ct.price ? `Listenpreis ${money0(ct.price)}` : undefined}>
           <NumInput value={a.cost.price} onChange={(v) => setA({ ...a, cost: { ...a.cost, price: v ?? 0, subscriptionAmount: a.cost.subscription ? v : a.cost.subscriptionAmount } })} />
         </Field>
-        <Field label="Rabattcode">
-          <Input value={a.cost.discountCode ?? ''} onChange={(e) => setA({ ...a, cost: { ...a.cost, discountCode: e.target.value } })} />
+        <Field label="Gehedged über" hint="Konto mit den Gegenpositionen">
+          <Select
+            value={a.hedgeAccountId ?? ''}
+            onChange={(e) => setA({ ...a, hedgeAccountId: e.target.value || null })}
+            options={[{ value: '', label: '– kein / nur manuell –' }, ...d.accounts.filter((x) => x.id !== a.id && (!x.archived || x.id === a.hedgeAccountId)).map((x) => ({ value: x.id, label: `${x.label}${x.type === 'Own' ? ' (Eigenkonto)' : ''}` }))]}
+          />
         </Field>
       </div>
 
@@ -193,6 +197,9 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
           </Field>
           <Field label="High-Water-Mark $" hint="nur ohne Trades verwendet">
             <NumInput value={a.highWaterMark} onChange={(v) => setA({ ...a, highWaterMark: v })} />
+          </Field>
+          <Field label="Rabattcode">
+            <Input value={a.cost.discountCode ?? ''} onChange={(e) => setA({ ...a, cost: { ...a.cost, discountCode: e.target.value } })} />
           </Field>
           <Field label="Aktivierung $">
             <NumInput value={a.cost.activationFee} onChange={(v) => setA({ ...a, cost: { ...a.cost, activationFee: v ?? 0 } })} />

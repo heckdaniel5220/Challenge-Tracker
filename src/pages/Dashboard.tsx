@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAccountStats, useData, firmName } from '../state/data';
+import { useAccountStats, useData, useHedge, firmName } from '../state/data';
 import { useFiltered, useFilters } from '../state/filters';
 import { useSettings, updateSettings } from '../state/settings';
 import { FilterBar } from '../components/FilterBar';
@@ -23,6 +23,8 @@ export default function Dashboard() {
   const d = useData();
   const stats = useAccountStats(d);
   const f = useFiltered(d);
+  const hedge = useHedge(d);
+  const { filters: flt } = useFilters();
   const settings = useSettings();
   const { patch } = useFilters();
   const ccy = settings.displayCurrency;
@@ -30,6 +32,14 @@ export default function Dashboard() {
   const [heatAcc, setHeatAcc] = useState('');
 
   const conv = (usd: number, date: string) => (ccy === 'EUR' ? usdToEur(usd, date, d.fxRates) : usd);
+  const inRange = (date: string) => (!flt.from || date >= flt.from) && (!flt.to || date <= flt.to);
+  let hedgeTotal = 0;
+  for (const a of f.accounts) {
+    const h = hedge.get(a.id);
+    if (!h) continue;
+    for (const t of h.trades) if (inRange(t.sessionDate)) hedgeTotal += conv(t.netPnl, t.sessionDate);
+    for (const e of d.hedgeEntries) if (e.accountId === a.id && inRange(e.date)) hedgeTotal += conv(e.amount, e.date);
+  }
 
   const m = useMemo(() => {
     const totals = cashTotals(f.cashflows, ccy, d.fxRates);
@@ -46,14 +56,12 @@ export default function Dashboard() {
     const accIds = new Set(accs.map((a) => a.id));
     const paWithPayout = new Set(d.cashflows.filter((c) => c.type === 'Payout' && c.accountId && accIds.has(c.accountId)).map((c) => c.accountId)).size;
     const pnlByType = { Eval: 0, PA: 0, Own: 0 } as Record<string, number>;
-    let hedgeNet = 0,
-      copierNet = 0;
+    let copierNet = 0;
     for (const t of f.trades) {
       const a = d.accountById.get(t.accountId);
       const v = conv(t.netPnl, t.sessionDate);
       const k = a?.type === 'Live' ? 'PA' : a?.type ?? 'Own';
       pnlByType[k] = (pnlByType[k] ?? 0) + v;
-      if (t.hedgeGroupId) hedgeNet += v;
       if (t.copierGroupId) copierNet += v;
     }
     // cumulative cashflow
@@ -112,7 +120,6 @@ export default function Dashboard() {
       costPerPayout: costPerOutcome(totals.invested, paWithPayout),
       funded: fundedCapital(accs),
       pnlByType,
-      hedgeNet,
       copierNet,
       cum,
       firmData,
@@ -181,7 +188,7 @@ export default function Dashboard() {
           value={money0(m.pnlByType.Eval + m.pnlByType.PA + m.pnlByType.Own, ccy)}
           sub={`Eval ${money0(m.pnlByType.Eval, ccy)} · PA ${money0(m.pnlByType.PA, ccy)} · Eigen ${money0(m.pnlByType.Own, ccy)}`}
         />
-        <Kpi label="Hedge- / Copier-Netto" value={<span className="text-base">{money0(m.hedgeNet, ccy)} / {money0(m.copierNet, ccy)}</span>} sub="Trading-PnL der Gruppen" />
+        <Kpi label="Hedge-Ergebnis" value={(hedgeTotal > 0 ? '+' : '') + money0(hedgeTotal, ccy)} tone={hedgeTotal >= 0 ? 'pos' : 'neg'} sub={<>Netto inkl. Hedge {money0(t.net + hedgeTotal, ccy)} · Copier {money0(m.copierNet, ccy)}</>} />
       </div>
 
       {d.persons.length > 0 && (

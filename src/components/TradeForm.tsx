@@ -96,6 +96,13 @@ export function TradeForm({ initial, d, onClose, defaultAccountId }: { initial?:
         <Field label="MFE $ (optional)">
           <NumInput value={inp.mfe} onChange={(v) => set({ mfe: v })} />
         </Field>
+        <Field label="Hedge für Challenge" hint="leer = automatisch">
+          <Select
+            value={inp.hedgeForAccountId ?? ''}
+            onChange={(e) => set({ hedgeForAccountId: e.target.value || null })}
+            options={[{ value: '', label: 'automatisch' }, { value: '-', label: 'kein Hedge' }, ...d.accounts.filter((a) => a.id !== inp.accountId && a.type !== 'Own' && (!a.archived || a.id === inp.hedgeForAccountId)).map((a) => ({ value: a.id, label: a.label }))]}
+          />
+        </Field>
         <Field label="Strategie-Tag">
           <Input value={inp.strategyTag ?? ''} onChange={(e) => set({ strategyTag: e.target.value })} />
         </Field>

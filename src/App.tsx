@@ -14,7 +14,6 @@ import ChallengeTypesPage from './pages/ChallengeTypes';
 import TradesPage from './pages/Trades';
 import CashflowsPage from './pages/Cashflows';
 import ImportPage from './pages/Import';
-import HedgesPage from './pages/Hedges';
 import CopierPage from './pages/Copier';
 import SubscriptionsPage from './pages/Subscriptions';
 import InstrumentsPage from './pages/Instruments';
@@ -23,7 +22,7 @@ import PersonsPage from './pages/Persons';
 import PersonDetailPage from './pages/PersonDetail';
 import { ensureInstruments } from './db/db';
 import { Wordmark } from './components/Logo';
-import { ArrowLeftRight, Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate } from 'lucide-react';
+import { Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate } from 'lucide-react';
 
 const NAV = [
   { group: 'Übersicht', items: [
@@ -40,7 +39,6 @@ const NAV = [
     { to: '/import', label: 'Import', icon: Upload }
   ] },
   { group: 'Gruppen', items: [
-    { to: '/hedges', label: 'Hedges', icon: ArrowLeftRight },
     { to: '/copier', label: 'Copier', icon: Copy },
     { to: '/subscriptions', label: 'Abos', icon: RefreshCw }
   ] },
@@ -128,7 +126,6 @@ function Shell() {
             <Route path="/trades" element={<TradesPage />} />
             <Route path="/cashflows" element={<CashflowsPage />} />
             <Route path="/import" element={<ImportPage />} />
-            <Route path="/hedges" element={<HedgesPage />} />
             <Route path="/copier" element={<CopierPage />} />
             <Route path="/subscriptions" element={<SubscriptionsPage />} />
             <Route path="/instruments" element={<InstrumentsPage />} />
