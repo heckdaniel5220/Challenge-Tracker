@@ -4,14 +4,16 @@ import { PageHeader, Tabs } from '../components/ui';
 import { useSettings, updateSettings } from '../state/settings';
 import { CaseOpening } from '../components/indicator/CaseOpening';
 import { Roulette } from '../components/indicator/Roulette';
+import { Slot } from '../components/indicator/Slot';
 
-type Tab = 'case' | 'roulette';
+type Tab = 'case' | 'roulette' | 'slot';
 
 export default function IndicatorPage() {
   const settings = useSettings();
   const soundOn = settings.caseSound !== false;
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'roulette' ? 'roulette' : 'case';
+  const raw = params.get('tab');
+  const tab: Tab = raw === 'roulette' || raw === 'slot' ? raw : 'case';
 
   return (
     <div>
@@ -29,13 +31,16 @@ export default function IndicatorPage() {
         <Tabs<Tab>
           tabs={[
             { value: 'case', label: 'Case-Opening' },
-            { value: 'roulette', label: 'Roulette' }
+            { value: 'roulette', label: 'Roulette' },
+            { value: 'slot', label: 'Slot-Maschine' }
           ]}
           value={tab}
           onChange={(v) => setParams(v === 'case' ? {} : { tab: v }, { replace: true })}
         />
       </div>
-      {tab === 'case' ? <CaseOpening soundOn={soundOn} /> : <Roulette soundOn={soundOn} />}
+      {tab === 'case' && <CaseOpening soundOn={soundOn} />}
+      {tab === 'roulette' && <Roulette soundOn={soundOn} />}
+      {tab === 'slot' && <Slot soundOn={soundOn} />}
     </div>
   );
 }

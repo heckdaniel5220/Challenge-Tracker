@@ -132,6 +132,7 @@ Jede Challenge hat eine persönliche ID (Standard `C-0001`, fortlaufend; frei ä
 Eigene Seite unter Übersicht → „Indikator“ (alte Adresse `#/case` leitet weiter). Spaßfunktionen, Ergebnis jeweils vor der Animation per `crypto.getRandomValues` gezogen; die Animation steuert nur noch dorthin.
 
 - **Case-Opening:** LONG/SHORT 50/50. Seltenheitsstufen (Standard 70 %, Selten 20 %, Episch 8 %, Legendär 2 %) sind reine Optik.
+- **Slot-Maschine (Trade-O-Mat):** Hebel ziehen (Kugel nach unten ziehen, klicken oder Leertaste), drei Walzen stoppen nacheinander. Nur 3× LONG oder 3× SHORT = Einstieg, alles andere = kein Einstieg. Pro Spin vorab gezogen: Einstieg mit Chance 1:N (wählbar 1:4 / 1:6 / 1:8 / 1:12 / 1:20, Standard 1:8), dann 50/50 Long/Short. Fehlspins zeigen nie drei gleiche Symbole; in 30 % der Fehlspins gibt es einen „Knapp vorbei“ mit verlangsamter dritter Walze.
 - **Roulette:** Europäischer Kessel, 37 Fächer, gleichverteilt (Rejection Sampling, kein Modulo-Bias). Rot → SHORT (18/37 = 48,65 %), Schwarz → LONG (48,65 %), 0 → kein Trade (2,70 %).
 
 Sound per Web Audio (oben rechts abschaltbar), Leertaste/Enter überspringt, Esc schließt. Verlauf und Statistik lokal im Browser (localStorage).
