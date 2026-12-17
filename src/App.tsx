@@ -20,15 +20,17 @@ import InstrumentsPage from './pages/Instruments';
 import SettingsPage from './pages/Settings';
 import PersonsPage from './pages/Persons';
 import PersonDetailPage from './pages/PersonDetail';
+import CaseOpeningPage from './pages/CaseOpening';
 import { ensureInstruments } from './db/db';
 import { Wordmark } from './components/Logo';
-import { Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate } from 'lucide-react';
+import { Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate, Dices } from 'lucide-react';
 
 const NAV = [
   { group: 'Übersicht', items: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/persons', label: 'Kunden', icon: Users },
-    { to: '/risk', label: 'Risiko', icon: ShieldAlert }
+    { to: '/risk', label: 'Risiko', icon: ShieldAlert },
+    { to: '/case', label: 'Long/Short-Case', icon: Dices }
   ] },
   { group: 'Daten', items: [
     { to: '/accounts', label: 'Accounts', icon: Layers },
@@ -129,6 +131,7 @@ function Shell() {
             <Route path="/copier" element={<CopierPage />} />
             <Route path="/subscriptions" element={<SubscriptionsPage />} />
             <Route path="/instruments" element={<InstrumentsPage />} />
+            <Route path="/case" element={<CaseOpeningPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </main>

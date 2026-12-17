@@ -124,3 +124,9 @@ Dashboard: „Gesamt investiert“ aufgeteilt in Startinvestment / aus Payouts, 
 ## Meine ID
 
 Jede Challenge hat eine persönliche ID (Standard `C-0001`, fortlaufend; frei änderbar, z. B. `MAX-01`, muss eindeutig sein). Bestehende Challenges werden beim Update nach Kaufdatum durchnummeriert. Die ID steht in Accounts-Liste (eigene Spalte, sortierbar, Suchfeld), Account-Detail, Kunden-Detail, Risiko-Tabelle, Trade-Journal, Cashflows, allen Account-Auswahlfeldern und den CSV-Exporten; die Journal-Suche findet sie ebenfalls.
+
+## Dashboard bearbeiten
+„Dashboard bearbeiten“ oben rechts: KPI-Kacheln und Widgets per Drag & Drop oder ↑/↓ verschieben, Breite umschalten (1/1 · 1/2 · 1/3), per Auge ausblenden; ausgeblendete Elemente erscheinen im Bearbeitungsbanner und lassen sich wieder einblenden. „Standard“ setzt alles zurück. Layout liegt in den Einstellungen (IndexedDB) und ist im Backup enthalten.
+
+## Long/Short-Case
+Eigene Seite unter Übersicht → „Long/Short-Case“. Spaßfunktion: Die Richtung wird vor der Animation per `crypto.getRandomValues` 50/50 gezogen, die Walze landet garantiert auf diesem Ergebnis. Seltenheitsstufen (Standard 70 %, Selten 20 %, Episch 8 %, Legendär 2 %) sind reine Optik. Sound per Web Audio (abschaltbar), Leertaste/Enter überspringt, Esc schließt. Verlauf und Long/Short-Statistik lokal im Browser (localStorage).

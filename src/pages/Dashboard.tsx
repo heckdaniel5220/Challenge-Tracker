@@ -1,3 +1,6 @@
+import { Check, Eye, Pencil, RotateCcw } from 'lucide-react';
+import { EditFrame, useDragMove } from '../components/EditFrame';
+import { defaultLayout, KPI_DEFS, moveItem, normalizeLayout, SIZE_CLASS, SIZE_CYCLE, stepItem, WIDGET_DEFS, type DashboardLayout } from '../lib/dashboardLayout';
 import { fundingTotals } from '../lib/calc/funding';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -31,6 +34,11 @@ export default function Dashboard() {
   const ccy = settings.displayCurrency;
   const [equityAcc, setEquityAcc] = useState('');
   const [heatAcc, setHeatAcc] = useState('');
+  const [editing, setEditing] = useState(false);
+  const layout = useMemo(() => normalizeLayout(settings.dashboard), [settings.dashboard]);
+  const save = (l: DashboardLayout) => updateSettings({ dashboard: l });
+  const kpiDrag = useDragMove((from, to) => save({ ...layout, kpis: moveItem(layout.kpis, from, to) }));
+  const widgetDrag = useDragMove((from, to) => save({ ...layout, widgets: moveItem(layout.widgets, from, to) }));
 
   const conv = (usd: number, date: string) => (ccy === 'EUR' ? usdToEur(usd, date, d.fxRates) : usd);
   const inRange = (date: string) => (!flt.from || date >= flt.from) && (!flt.to || date <= flt.to);
@@ -156,12 +164,97 @@ export default function Dashboard() {
 
   const t = m.totals;
   const fund = fundingTotals(f.cashflows, ccy, d.fxRates);
+  const kpiEl: Record<string, React.ReactNode> = {
+    invested: (
+      <Kpi label="Gesamt investiert" value={money0(t.invested, ccy)} sub={`Startinvest ${money0(fund.capital, ccy)} · aus Payouts ${money0(fund.reinvested, ccy)}`} />
+    ),
+    paidOut: (
+      <Kpi label="Gesamt ausgezahlt" value={money0(t.payouts, ccy)} sub={`reinvestiert ${money0(fund.reinvested, ccy)} · Cash-out ${money0(fund.cashOut, ccy)}`} tone="pos" />
+    ),
+    net: (
+      <Kpi label="Netto" value={money0(t.net, ccy)} tone={t.net >= 0 ? 'pos' : 'neg'} sub={`ROI ${pct(t.roiPct)}`} />
+    ),
+    subs: (
+      <Kpi label="Laufende Abos / Monat" value={money0(m.subCost)} sub={<Link to="/subscriptions" className="underline">Abo-Übersicht</Link>} />
+    ),
+    funded: (
+      <Kpi label="Funded-Kapital aktiv" value={money0(m.funded)} sub={`${m.counts.pa} PA · ${m.counts.live} Live`} />
+    ),
+    accounts: (
+      <Kpi label="Accounts" value={`${m.counts.active} aktiv`} sub={`${m.counts.eval} Eval · ${m.counts.pa} PA · ${m.counts.live} Live · ${m.counts.blown} gesprengt`} />
+    ),
+    passRate: (
+      <Kpi label="Pass-Rate Eval→PA" value={pct(m.rates.evalToPa.rate, 0)} sub={`${m.rates.evalToPa.passed} bestanden / ${m.rates.evalToPa.failed} nicht`} />
+    ),
+    paPayout: (
+      <Kpi label="PA→1. Payout" value={pct(m.rates.paToFirstPayout.rate, 0)} sub={`${m.rates.paToFirstPayout.hit} / ${m.rates.paToFirstPayout.hit + m.rates.paToFirstPayout.failed} · PA→Live ${pct(m.rates.paToLive.rate, 0)}`} />
+    ),
+    capital: (
+      <Kpi
+          label="Startinvestment"
+          value={money0(fund.capital, ccy)}
+          tone={fund.atRisk > 0 ? 'warn' : 'pos'}
+          sub={fund.atRisk > 0 ? `noch ${money0(fund.atRisk, ccy)} nicht zurückverdient` : `zurückverdient · ROI darauf ${pct(fund.roiOnCapitalPct, 0)}`}
+        />
+    ),
+    costPerPass: (
+      <Kpi label="Ø Kosten / bestandenes Eval" value={money0(m.costPerPass, ccy)} sub={`Ø Kosten / 1. Payout ${money0(m.costPerPayout, ccy)}`} />
+    ),
+    tradingPnl: (
+      <Kpi
+          label="Trading-PnL"
+          value={money0(m.pnlByType.Eval + m.pnlByType.PA + m.pnlByType.Own, ccy)}
+          sub={`Eval ${money0(m.pnlByType.Eval, ccy)} · PA ${money0(m.pnlByType.PA, ccy)} · Eigen ${money0(m.pnlByType.Own, ccy)}`}
+        />
+    ),
+    hedge: (
+      <Kpi label="Hedge-Ergebnis" value={(hedgeTotal > 0 ? '+' : '') + money0(hedgeTotal, ccy)} tone={hedgeTotal >= 0 ? 'pos' : 'neg'} sub={<>Netto inkl. Hedge {money0(t.net + hedgeTotal, ccy)} · Copier {money0(m.copierNet, ccy)}</>} />
+    ),
+  };
+  const widgetEl: Record<string, React.ReactNode> = {
+    persons: d.persons.length > 0 && (
+      <Card title="Pro Kunde" bodyClass="p-0" actions={<Link to="/persons" className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg">Kunden-CRM →</Link>}>
+        <PersonTable d={d} accounts={f.accounts} cashflows={f.cashflows} trades={f.trades} stats={stats} ccy={ccy} onSelect={(pid) => patch({ personIds: [pid] })} />
+      </Card>
+    ),
+    risk: (
+      <Card title="Risiko – aktive Accounts" bodyClass="p-0" actions={<Link to="/risk" className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg">Vollansicht →</Link>}>
+        <RiskTable stats={activeStats} d={d} />
+      </Card>
+    ),
+    cumCashflow: <Card title="Kumulierter Cashflow">{m.cum.length ? <CumulativeCashflowChart data={m.cum} ccy={ccy} /> : <Empty>Keine Cashflows</Empty>}</Card>,
+    monthly: <Card title="Monatliche Kosten & Payouts">{m.monthData.length ? <MonthlyChart data={m.monthData} ccy={ccy} /> : <Empty>Keine Cashflows</Empty>}</Card>,
+    firmNet: <Card title="Netto pro Firma">{m.firmData.length ? <SignedBarChart data={m.firmData} ccy={ccy} layout="vertical" height={Math.max(160, m.firmData.length * 44)} /> : <Empty>–</Empty>}</Card>,
+    equity: (
+      <Card
+        title="Equity-Kurve & Liquidation-Level (USD)"
+        actions={<Select className="!w-56" value={eqId} onChange={(e) => setEquityAcc(e.target.value)} options={f.accounts.filter((a) => stats.get(a.id)?.tradeCount).map((a) => ({ value: a.id, label: a.label }))} />}
+      >
+        <EquityChart data={eqData} />
+      </Card>
+    ),
+    calendar: (
+      <Card
+        title="Kalender – Tages-PnL"
+        actions={<Select className="!w-56" value={heatAcc} onChange={(e) => setHeatAcc(e.target.value)} options={[{ value: '', label: 'Alle Accounts' }, ...f.accounts.map((a) => ({ value: a.id, label: a.label }))]} />}
+      >
+        <CalendarHeatmap daily={m.daily} ccy={ccy} />
+      </Card>
+    ),
+    pnlInstrument: <Card title="PnL nach Instrument">{m.inst.length ? <SignedBarChart data={m.inst} ccy={ccy} /> : <Empty>–</Empty>}</Card>,
+    pnlWeekday: <Card title="PnL nach Wochentag">{f.trades.length ? <SignedBarChart data={m.wd} ccy={ccy} /> : <Empty>–</Empty>}</Card>,
+    pnlHour: <Card title="PnL nach Uhrzeit (Entry, Berlin)">{m.hour.length ? <SignedBarChart data={m.hour} ccy={ccy} /> : <Empty>–</Empty>}</Card>
+  };
   return (
     <div>
       <PageHeader
         title="Dashboard"
         sub={`${f.accounts.length} Accounts · ${f.trades.length} Trades · ${f.cashflows.length} Cashflows im Filter`}
         actions={
+          <div className="flex items-center gap-2">
+          <button className={`btn ${editing ? 'btn-primary' : ''}`} onClick={() => setEditing(!editing)}>
+            {editing ? <><Check size={14} className="mr-1.5 inline" />Fertig</> : <><Pencil size={14} className="mr-1.5 inline" />Dashboard bearbeiten</>}
+          </button>
           <div className="flex items-center gap-1 rounded-md border border-line p-0.5">
             {(['USD', 'EUR'] as const).map((c) => (
               <button key={c} className={`rounded px-3 py-1 text-sm ${ccy === c ? 'bg-fg text-bg' : 'text-muted hover:text-fg'}`} onClick={() => updateSettings({ displayCurrency: c })}>
@@ -169,69 +262,73 @@ export default function Dashboard() {
               </button>
             ))}
           </div>
+          </div>
         }
       />
+      {editing && (
+        <div className="mb-4 rounded-md border border-dashed border-fg/40 bg-panel px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[13px]">Bearbeitungsmodus: Kacheln ziehen oder mit ↑ ↓ verschieben, Breite umschalten (1/1 · 1/2 · 1/3), mit dem Auge ausblenden.</span>
+            <button className="btn btn-sm ml-auto" onClick={() => { if (confirm('Dashboard auf Standard zurücksetzen?')) save(defaultLayout()); }}>
+              <RotateCcw size={13} className="mr-1 inline" />Standard
+            </button>
+          </div>
+          {[...layout.kpis.filter((k) => !k.visible).map((k) => ({ ...k, kind: 'kpi' as const, label: KPI_DEFS.find((x) => x.id === k.id)?.label })), ...layout.widgets.filter((w) => !w.visible).map((w) => ({ ...w, kind: 'widget' as const, label: WIDGET_DEFS.find((x) => x.id === w.id)?.label }))].length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+              <span className="lbl !mb-0">Ausgeblendet</span>
+              {layout.kpis.filter((k) => !k.visible).map((k) => (
+                <button key={k.id} className="btn btn-sm" onClick={() => save({ ...layout, kpis: layout.kpis.map((x) => (x.id === k.id ? { ...x, visible: true } : x)) })}>
+                  <Eye size={13} className="mr-1 inline" />{KPI_DEFS.find((x) => x.id === k.id)?.label}
+                </button>
+              ))}
+              {layout.widgets.filter((w) => !w.visible).map((w) => (
+                <button key={w.id} className="btn btn-sm" onClick={() => save({ ...layout, widgets: layout.widgets.map((x) => (x.id === w.id ? { ...x, visible: true } : x)) })}>
+                  <Eye size={13} className="mr-1 inline" />{WIDGET_DEFS.find((x) => x.id === w.id)?.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <FilterBar d={d} />
       {ccy === 'EUR' && !d.fxRates.length && <div className="mb-3 text-sm text-warn">Keine EUR-Kurse gepflegt – Umrechnung mit 1,0. Kurse unter Einstellungen pflegen.</div>}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-        <Kpi label="Gesamt investiert" value={money0(t.invested, ccy)} sub={`Startinvest ${money0(fund.capital, ccy)} · aus Payouts ${money0(fund.reinvested, ccy)}`} />
-        <Kpi label="Gesamt ausgezahlt" value={money0(t.payouts, ccy)} sub={`reinvestiert ${money0(fund.reinvested, ccy)} · Cash-out ${money0(fund.cashOut, ccy)}`} tone="pos" />
-        <Kpi label="Netto" value={money0(t.net, ccy)} tone={t.net >= 0 ? 'pos' : 'neg'} sub={`ROI ${pct(t.roiPct)}`} />
-        <Kpi label="Laufende Abos / Monat" value={money0(m.subCost)} sub={<Link to="/subscriptions" className="underline">Abo-Übersicht</Link>} />
-        <Kpi label="Funded-Kapital aktiv" value={money0(m.funded)} sub={`${m.counts.pa} PA · ${m.counts.live} Live`} />
-        <Kpi label="Accounts" value={`${m.counts.active} aktiv`} sub={`${m.counts.eval} Eval · ${m.counts.pa} PA · ${m.counts.live} Live · ${m.counts.blown} gesprengt`} />
-        <Kpi label="Pass-Rate Eval→PA" value={pct(m.rates.evalToPa.rate, 0)} sub={`${m.rates.evalToPa.passed} bestanden / ${m.rates.evalToPa.failed} nicht`} />
-        <Kpi label="PA→1. Payout" value={pct(m.rates.paToFirstPayout.rate, 0)} sub={`${m.rates.paToFirstPayout.hit} / ${m.rates.paToFirstPayout.hit + m.rates.paToFirstPayout.failed} · PA→Live ${pct(m.rates.paToLive.rate, 0)}`} />
-        <Kpi
-          label="Startinvestment"
-          value={money0(fund.capital, ccy)}
-          tone={fund.atRisk > 0 ? 'warn' : 'pos'}
-          sub={fund.atRisk > 0 ? `noch ${money0(fund.atRisk, ccy)} nicht zurückverdient` : `zurückverdient · ROI darauf ${pct(fund.roiOnCapitalPct, 0)}`}
-        />
-        <Kpi label="Ø Kosten / bestandenes Eval" value={money0(m.costPerPass, ccy)} sub={`Ø Kosten / 1. Payout ${money0(m.costPerPayout, ccy)}`} />
-        <Kpi
-          label="Trading-PnL"
-          value={money0(m.pnlByType.Eval + m.pnlByType.PA + m.pnlByType.Own, ccy)}
-          sub={`Eval ${money0(m.pnlByType.Eval, ccy)} · PA ${money0(m.pnlByType.PA, ccy)} · Eigen ${money0(m.pnlByType.Own, ccy)}`}
-        />
-        <Kpi label="Hedge-Ergebnis" value={(hedgeTotal > 0 ? '+' : '') + money0(hedgeTotal, ccy)} tone={hedgeTotal >= 0 ? 'pos' : 'neg'} sub={<>Netto inkl. Hedge {money0(t.net + hedgeTotal, ccy)} · Copier {money0(m.copierNet, ccy)}</>} />
+      <div className={`grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6 ${editing ? 'gap-y-7 pt-2' : ''}`}>
+        {layout.kpis.filter((k) => k.visible).map((k) => (
+          <EditFrame
+            key={k.id}
+            editing={editing}
+            onHide={() => save({ ...layout, kpis: layout.kpis.map((x) => (x.id === k.id ? { ...x, visible: false } : x)) })}
+            onUp={() => save({ ...layout, kpis: stepItem(layout.kpis, k.id, -1) })}
+            onDown={() => save({ ...layout, kpis: stepItem(layout.kpis, k.id, 1) })}
+            drag={kpiDrag.bind(k.id)}
+            isDragging={kpiDrag.dragId === k.id}
+            isOver={kpiDrag.overId === k.id}
+          >
+            {kpiEl[k.id]}
+          </EditFrame>
+        ))}
       </div>
 
-      {d.persons.length > 0 && (
-        <Card title="Pro Kunde" className="mt-4" bodyClass="p-0" actions={<Link to="/persons" className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg">Kunden-CRM →</Link>}>
-          <PersonTable d={d} accounts={f.accounts} cashflows={f.cashflows} trades={f.trades} stats={stats} ccy={ccy} onSelect={(pid) => patch({ personIds: [pid] })} />
-        </Card>
-      )}
-
-      <Card title="Risiko – aktive Accounts" className="mt-4" bodyClass="p-0" actions={<Link to="/risk" className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg">Vollansicht →</Link>}>
-        <RiskTable stats={activeStats} d={d} />
-      </Card>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card title="Kumulierter Cashflow">{m.cum.length ? <CumulativeCashflowChart data={m.cum} ccy={ccy} /> : <Empty>Keine Cashflows</Empty>}</Card>
-        <Card title="Monatliche Kosten & Payouts">{m.monthData.length ? <MonthlyChart data={m.monthData} ccy={ccy} /> : <Empty>Keine Cashflows</Empty>}</Card>
-        <Card title="Netto pro Firma">{m.firmData.length ? <SignedBarChart data={m.firmData} ccy={ccy} layout="vertical" height={Math.max(160, m.firmData.length * 44)} /> : <Empty>–</Empty>}</Card>
-        <Card
-          title="Equity-Kurve & Liquidation-Level (USD)"
-          actions={<Select className="!w-56" value={eqId} onChange={(e) => setEquityAcc(e.target.value)} options={f.accounts.filter((a) => stats.get(a.id)?.tradeCount).map((a) => ({ value: a.id, label: a.label }))} />}
-        >
-          <EquityChart data={eqData} />
-        </Card>
-      </div>
-
-      <Card
-        title="Kalender – Tages-PnL"
-        className="mt-4"
-        actions={<Select className="!w-56" value={heatAcc} onChange={(e) => setHeatAcc(e.target.value)} options={[{ value: '', label: 'Alle Accounts' }, ...f.accounts.map((a) => ({ value: a.id, label: a.label }))]} />}
-      >
-        <CalendarHeatmap daily={m.daily} ccy={ccy} />
-      </Card>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title="PnL nach Instrument">{m.inst.length ? <SignedBarChart data={m.inst} ccy={ccy} /> : <Empty>–</Empty>}</Card>
-        <Card title="PnL nach Wochentag">{f.trades.length ? <SignedBarChart data={m.wd} ccy={ccy} /> : <Empty>–</Empty>}</Card>
-        <Card title="PnL nach Uhrzeit (Entry, Berlin)">{m.hour.length ? <SignedBarChart data={m.hour} ccy={ccy} /> : <Empty>–</Empty>}</Card>
+      <div className={`mt-4 grid grid-cols-1 gap-4 xl:grid-cols-6 ${editing ? 'gap-y-7 pt-2' : ''}`}>
+        {layout.widgets.filter((w) => w.visible && widgetEl[w.id]).map((w) => (
+          <EditFrame
+            key={w.id}
+            editing={editing}
+            className={`min-w-0 ${SIZE_CLASS[w.size ?? 'full']}`}
+            label={WIDGET_DEFS.find((x) => x.id === w.id)?.label ?? w.id}
+            size={w.size ?? 'full'}
+            onSize={() => save({ ...layout, widgets: layout.widgets.map((x) => (x.id === w.id ? { ...x, size: SIZE_CYCLE[(SIZE_CYCLE.indexOf(x.size ?? 'full') + 1) % SIZE_CYCLE.length] } : x)) })}
+            onHide={() => save({ ...layout, widgets: layout.widgets.map((x) => (x.id === w.id ? { ...x, visible: false } : x)) })}
+            onUp={() => save({ ...layout, widgets: stepItem(layout.widgets, w.id, -1) })}
+            onDown={() => save({ ...layout, widgets: stepItem(layout.widgets, w.id, 1) })}
+            drag={widgetDrag.bind(w.id)}
+            isDragging={widgetDrag.dragId === w.id}
+            isOver={widgetDrag.overId === w.id}
+          >
+            {widgetEl[w.id]}
+          </EditFrame>
+        ))}
       </div>
       <p className="mt-3 text-xs text-muted">
         Risiko-Werte basieren immer auf der vollständigen Trade-Historie (aktueller Zustand); Zeitraum-Filter wirken auf KPIs und Charts. Beträge {ccy === 'EUR' ? 'in EUR zum Monatskurs' : 'in USD'}.

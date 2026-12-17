@@ -3,6 +3,10 @@ export interface AppSettings {
   displayCurrency: 'USD' | 'EUR';
   clipboardClearSeconds: number;
   lastBackupAt: string | null;
+  /** Dashboard order / visibility / sizes; null = default */
+  dashboard?: import('../lib/dashboardLayout').DashboardLayout | null;
+  /** Case opening sound */
+  caseSound?: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
