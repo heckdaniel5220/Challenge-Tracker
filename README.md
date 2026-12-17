@@ -128,5 +128,10 @@ Jede Challenge hat eine persönliche ID (Standard `C-0001`, fortlaufend; frei ä
 ## Dashboard bearbeiten
 „Dashboard bearbeiten“ oben rechts: KPI-Kacheln und Widgets per Drag & Drop oder ↑/↓ verschieben, Breite umschalten (1/1 · 1/2 · 1/3), per Auge ausblenden; ausgeblendete Elemente erscheinen im Bearbeitungsbanner und lassen sich wieder einblenden. „Standard“ setzt alles zurück. Layout liegt in den Einstellungen (IndexedDB) und ist im Backup enthalten.
 
-## Long/Short-Case
-Eigene Seite unter Übersicht → „Long/Short-Case“. Spaßfunktion: Die Richtung wird vor der Animation per `crypto.getRandomValues` 50/50 gezogen, die Walze landet garantiert auf diesem Ergebnis. Seltenheitsstufen (Standard 70 %, Selten 20 %, Episch 8 %, Legendär 2 %) sind reine Optik. Sound per Web Audio (abschaltbar), Leertaste/Enter überspringt, Esc schließt. Verlauf und Long/Short-Statistik lokal im Browser (localStorage).
+## Indikator (Case-Opening & Roulette)
+Eigene Seite unter Übersicht → „Indikator“ (alte Adresse `#/case` leitet weiter). Spaßfunktionen, Ergebnis jeweils vor der Animation per `crypto.getRandomValues` gezogen; die Animation steuert nur noch dorthin.
+
+- **Case-Opening:** LONG/SHORT 50/50. Seltenheitsstufen (Standard 70 %, Selten 20 %, Episch 8 %, Legendär 2 %) sind reine Optik.
+- **Roulette:** Europäischer Kessel, 37 Fächer, gleichverteilt (Rejection Sampling, kein Modulo-Bias). Rot → SHORT (18/37 = 48,65 %), Schwarz → LONG (48,65 %), 0 → kein Trade (2,70 %).
+
+Sound per Web Audio (oben rechts abschaltbar), Leertaste/Enter überspringt, Esc schließt. Verlauf und Statistik lokal im Browser (localStorage).
