@@ -195,6 +195,8 @@ export interface Account {
   personId?: string | null;
   label: string;
   accountId: string; // external id, e.g. APEX-12345-07
+  /** Personal id, e.g. C-0007 (auto-numbered, editable, unique) */
+  refId?: string;
   platform: string;
   accountSize: number;
   type: AccountType;

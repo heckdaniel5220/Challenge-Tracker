@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RefTag } from '../components/RefTag';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useAccountStats, useData, useHedge, accountCashNet, firmName } from '../state/data';
@@ -56,7 +57,7 @@ export default function PersonDetailPage() {
       sort: (a) => a.label,
       render: (a) => (
         <div>
-          <Link to={`/accounts/${a.id}`} className="font-medium hover:underline underline-offset-4" onClick={(e) => e.stopPropagation()}>{a.label}</Link>
+          <RefTag id={a.refId} className="mr-2" /><Link to={`/accounts/${a.id}`} className="font-medium hover:underline underline-offset-4" onClick={(e) => e.stopPropagation()}>{a.label}</Link>
           <div className="text-[11px] text-muted">{firmName(d, a.firmId)} · {a.accountId || '–'}</div>
         </div>
       )

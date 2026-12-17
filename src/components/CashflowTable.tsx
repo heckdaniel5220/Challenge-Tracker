@@ -1,4 +1,5 @@
 import type { CashFlow } from '../db/types';
+import { RefTag } from './RefTag';
 import type { AppData } from '../state/data';
 import { accountLabel, firmName } from '../state/data';
 import { cashflowEur, rateFor } from '../lib/calc/fx';
@@ -13,7 +14,7 @@ export function CashflowTable({ rows, d, onEdit }: { rows: CashFlow[]; d: AppDat
     { key: 'date', label: 'Datum', sort: (c) => c.date, render: (c) => formatDateDe(c.date) },
     { key: 'type', label: 'Typ', sort: (c) => c.type, render: (c) => <Badge tone={isIncome(c.type) ? 'pos' : 'default'}>{c.type}</Badge> },
     { key: 'firm', label: 'Firma', sort: (c) => firmName(d, c.firmId), render: (c) => firmName(d, c.firmId) },
-    { key: 'acc', label: 'Account', sort: (c) => accountLabel(d, c.accountId), render: (c) => (c.accountId ? accountLabel(d, c.accountId) : <span className="text-muted">–</span>) },
+    { key: 'acc', label: 'Account', sort: (c) => accountLabel(d, c.accountId), render: (c) => (c.accountId ? <span className="whitespace-nowrap"><RefTag id={d.accountById.get(c.accountId)?.refId} className="mr-1.5" />{accountLabel(d, c.accountId)}</span> : <span className="text-muted">–</span>) },
     {
       key: 'amt',
       label: 'Betrag',

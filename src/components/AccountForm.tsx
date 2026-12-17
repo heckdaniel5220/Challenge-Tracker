@@ -9,6 +9,7 @@ import { money0 } from '../lib/format';
 import { ChallengeTypeForm, newChallengeType } from './ChallengeTypeForm';
 import { RulesEditor } from './RulesEditor';
 import { FundingSelect } from './FundingSelect';
+import { accountOption, nextRefId, normRef } from '../lib/refId';
 import { Field, Input, Modal, NumInput, Select, TagInput } from './ui';
 
 export function newAccount(firmId = ''): Account {
@@ -39,7 +40,7 @@ export function newAccount(firmId = ''): Account {
 const CUSTOM = '__custom__';
 
 export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppData; onClose: () => void }) {
-  const [a, setA] = useState<Account>(initial);
+  const [a, setA] = useState<Account>(() => (initial.refId ? initial : { ...initial, refId: nextRefId(d.accounts) }));
   const isNew = !d.accountById.has(initial.id);
   const [custom, setCustom] = useState(!initial.challengeTypeId && (!isNew || d.challengeTypes.length === 0));
   const [bookCost, setBookCost] = useState(true);
@@ -70,8 +71,12 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
   const save = async () => {
     if (!custom && !a.challengeTypeId) return alert('Challenge-Typ wählen');
     if (!a.label.trim()) return alert('Label fehlt');
+    const ref = normRef(a.refId ?? '');
+    if (!ref) return alert('Meine ID fehlt');
+    const dup = d.accounts.find((x) => x.id !== a.id && normRef(x.refId ?? '') === ref);
+    if (dup) return alert(`ID ${ref} ist schon vergeben (${dup.label})`);
     if (a.type !== 'Own' && !a.firmId) return alert('Firma wählen');
-    const acc = { ...a, label: a.label.trim() };
+    const acc = { ...a, label: a.label.trim(), refId: ref };
     const cfs: CashFlow[] = [];
     if (isNew && bookCost && acc.firmId) {
       const cf = (type: CashFlow['type'], amount: number): CashFlow => ({ id: uid(), date: acc.purchaseDate, firmId: acc.firmId, accountId: acc.id, type, amount, currency: 'USD', eurAmount: null, notes: acc.cost.discountCode ? `Code ${acc.cost.discountCode}` : '', ...funding });
@@ -124,6 +129,9 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Field label="Meine ID" hint="automatisch, änderbar">
+          <Input className="font-mono" value={a.refId ?? ''} onChange={(e) => setA({ ...a, refId: e.target.value.toUpperCase() })} />
+        </Field>
         <Field label="Kunde">
           <Select value={a.personId ?? ''} onChange={(e) => setA({ ...a, personId: e.target.value || null })} options={[{ value: '', label: '– keine –' }, ...d.persons.map((p) => ({ value: p.id, label: p.name }))]} />
         </Field>
@@ -149,7 +157,7 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
           <Select
             value={a.hedgeAccountId ?? ''}
             onChange={(e) => setA({ ...a, hedgeAccountId: e.target.value || null })}
-            options={[{ value: '', label: '– kein / nur manuell –' }, ...d.accounts.filter((x) => x.id !== a.id && (!x.archived || x.id === a.hedgeAccountId)).map((x) => ({ value: x.id, label: `${x.label}${x.type === 'Own' ? ' (Eigenkonto)' : ''}` }))]}
+            options={[{ value: '', label: '– kein / nur manuell –' }, ...d.accounts.filter((x) => x.id !== a.id && (!x.archived || x.id === a.hedgeAccountId)).map((x) => ({ value: x.id, label: `${accountOption(x)}${x.type === 'Own' ? ' (Eigenkonto)' : ''}` }))]}
           />
         </Field>
       </div>
@@ -219,7 +227,7 @@ export function AccountForm({ initial, d, onClose }: { initial: Account; d: AppD
             <Select
               value={a.parentAccountId ?? ''}
               onChange={(e) => setA({ ...a, parentAccountId: e.target.value || null })}
-              options={[{ value: '', label: '–' }, ...d.accounts.filter((x) => x.id !== a.id && (!x.archived || x.id === a.parentAccountId)).map((x) => ({ value: x.id, label: `${x.label} (${x.type})` }))]}
+              options={[{ value: '', label: '–' }, ...d.accounts.filter((x) => x.id !== a.id && (!x.archived || x.id === a.parentAccountId)).map((x) => ({ value: x.id, label: `${accountOption(x)} (${x.type})` }))]}
             />
           </Field>
           <Field label="Copier-Gruppe">

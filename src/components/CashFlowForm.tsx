@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { accountOption } from '../lib/refId';
 import { db, uid } from '../db/db';
 import { CASHFLOW_TYPES, type CashFlow } from '../db/types';
 import type { AppData } from '../state/data';
@@ -49,7 +50,7 @@ export function CashFlowForm({ initial, d, onClose }: { initial: CashFlow; d: Ap
           <Select value={c.firmId} onChange={(e) => setC({ ...c, firmId: e.target.value, accountId: null })} options={[{ value: '', label: '– wählen –' }, ...d.firms.map((f) => ({ value: f.id, label: f.name }))]} />
         </Field>
         <Field label="Account (optional)">
-          <Select value={c.accountId ?? ''} onChange={(e) => setC({ ...c, accountId: e.target.value || null })} options={[{ value: '', label: '–' }, ...accounts.map((a) => ({ value: a.id, label: a.label }))]} />
+          <Select value={c.accountId ?? ''} onChange={(e) => setC({ ...c, accountId: e.target.value || null })} options={[{ value: '', label: '–' }, ...accounts.map((a) => ({ value: a.id, label: accountOption(a) }))]} />
         </Field>
         {!isIncome(c.type) && (
           <Field label="Bezahlt aus" className="col-span-2">

@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Person, Account, ChallengeType, Settlement, HedgeEntry, CashFlow, CopierGroup, Credential, Firm, FxRate, HedgeGroup, Instrument, MetaEntry, Trade } from './types';
 import { DEFAULT_INSTRUMENTS } from '../lib/calc/instruments';
+import { assignMissingRefIds } from '../lib/refId';
 
 export class PropLedgerDB extends Dexie {
   instruments!: Table<Instrument, string>;
@@ -105,6 +106,15 @@ export class PropLedgerDB extends Dexie {
           });
           await tx.table('accounts').update(challenge, { hedgeAccountId: hedgeAcc });
         }
+      });
+
+    // v7: personal challenge id (refId), numbered by purchase date
+    this.version(7)
+      .stores({ accounts: 'id, refId, firmId, personId, challengeTypeId, status, type, platform, parentAccountId, copierGroupId, *tags' })
+      .upgrade(async (tx) => {
+        const accs = (await tx.table('accounts').toArray()) as Account[];
+        const changed = assignMissingRefIds(accs);
+        if (changed.length) await tx.table('accounts').bulkPut(changed);
       });
 
     this.on('populate', (tx) => {

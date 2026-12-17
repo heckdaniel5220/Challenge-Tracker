@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { RefTag } from './RefTag';
 import type { AccountStats } from '../lib/calc/account';
 import { distanceIn, RISK_REF_ROOTS } from '../lib/calc/account';
 import type { AppData } from '../state/data';
@@ -36,6 +37,7 @@ export function RiskTable({ stats, d }: { stats: AccountStats[]; d: AppData }) {
       sort: (s) => s.account.label,
       render: (s) => (
         <div className="min-w-[190px]">
+          <RefTag id={s.account.refId} className="mr-2" />
           <Link to={`/accounts/${s.account.id}`} className="font-medium hover:underline underline-offset-4">
             {s.account.label}
           </Link>

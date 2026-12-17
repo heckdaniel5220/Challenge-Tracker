@@ -27,7 +27,7 @@ export function FundingSelect({ value, onChange, d, className = '', excludeCashf
       options={[
         { value: 'capital', label: 'Startinvestment (eigenes Geld)' },
         { value: 'payout', label: 'Payout (ohne Zuordnung)' },
-        ...sources.map(({ a, r }) => ({ value: `payout:${a.id}`, label: `Payout von ${a.label} – frei ${money0(r.available)}` }))
+        ...sources.map(({ a, r }) => ({ value: `payout:${a.id}`, label: `Payout von ${a.refId ? a.refId + ' ' : ''}${a.label} – frei ${money0(r.available)}` }))
       ]}
     />
   );

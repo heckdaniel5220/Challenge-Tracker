@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RefTag } from '../components/RefTag';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAccountStats, useData, useHedge, firmName } from '../state/data';
 import { HedgePanel, Signed } from '../components/HedgePanel';
@@ -66,7 +67,7 @@ export default function AccountDetail() {
         sub={
           <span className="flex flex-wrap items-center gap-2">
             <PersonBadge d={d} personId={a.personId} className="!text-sm" /> ·
-            {firmName(d, a.firmId)} · {a.accountId} · {a.platform} · {kUsd(a.accountSize)} · {typeLabel(a.type)} <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge>{a.archived && <Badge tone="warn">archiviert</Badge>}
+            <RefTag id={a.refId} className="mr-1" /> {firmName(d, a.firmId)} · {a.accountId} · {a.platform} · {kUsd(a.accountSize)} · {typeLabel(a.type)} <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge>{a.archived && <Badge tone="warn">archiviert</Badge>}
             {a.tags.map((t) => (
               <Badge key={t}>{t}</Badge>
             ))}

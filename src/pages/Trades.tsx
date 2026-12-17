@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { accountOption } from '../lib/refId';
 import { useData, useHedge } from '../state/data';
 import { hedgeTradeIndex, NO_HEDGE } from '../lib/calc/hedgeLink';
 import { useFiltered } from '../state/filters';
@@ -37,7 +38,7 @@ export default function TradesPage() {
       if (special === 'loss' && t.netPnl >= 0) return false;
       if (!s) return true;
       const acc = d.accountById.get(t.accountId);
-      return [t.contract, t.strategyTag, t.notes, t.externalId, acc?.label, acc?.accountId].some((x) => x && x.toLowerCase().includes(s));
+      return [t.contract, t.strategyTag, t.notes, t.externalId, acc?.label, acc?.accountId, acc?.refId].some((x) => x && x.toLowerCase().includes(s));
     });
   }, [f.trades, q, dir, special, d.accountById, hedgeIdx]);
 
@@ -77,7 +78,7 @@ export default function TradesPage() {
       {sel.size > 0 && (
         <div className="card mb-3 flex flex-wrap items-center gap-2 p-2">
           <span className="px-2 text-sm">{selTrades.length} ausgewählt · Netto {money(selTrades.reduce((a, t) => a + t.netPnl, 0))}</span>
-          <Select className="!w-56 !py-1 text-xs" value={hedgeTarget} onChange={(e) => setHedgeTarget(e.target.value)} options={[{ value: '', label: 'Hedge für Challenge …' }, ...d.openAccounts.filter((a) => a.type !== 'Own').map((a) => ({ value: a.id, label: a.label })), { value: NO_HEDGE, label: '– kein Hedge –' }, { value: '__auto__', label: '– automatisch –' }]} />
+          <Select className="!w-56 !py-1 text-xs" value={hedgeTarget} onChange={(e) => setHedgeTarget(e.target.value)} options={[{ value: '', label: 'Hedge für Challenge …' }, ...d.openAccounts.filter((a) => a.type !== 'Own').map((a) => ({ value: a.id, label: accountOption(a) })), { value: NO_HEDGE, label: '– kein Hedge –' }, { value: '__auto__', label: '– automatisch –' }]} />
           <button className="btn btn-sm" disabled={!hedgeTarget} onClick={async () => { await db.trades.where('id').anyOf([...sel]).modify({ hedgeForAccountId: hedgeTarget === '__auto__' ? null : hedgeTarget }); }}>Hedge zuweisen</button>
           <Select className="!w-48 !py-1 text-xs" value={copierTarget} onChange={(e) => setCopierTarget(e.target.value)} options={[{ value: '', label: 'Copier-Gruppe …' }, ...d.copierGroups.map((g) => ({ value: g.id, label: g.name }))]} />
           <button className="btn btn-sm" disabled={!copierTarget} onClick={async () => { await db.trades.where('id').anyOf([...sel]).modify({ copierGroupId: copierTarget }); }}>Copier zuweisen</button>

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { RefTag } from './RefTag';
 import type { Trade } from '../db/types';
 import type { AppData } from '../state/data';
 import { accountLabel, personName, useHedge } from '../state/data';
@@ -67,6 +68,7 @@ export function TradesTable({
         const pid = d.accountById.get(t.accountId)?.personId;
         return (
           <div className="whitespace-nowrap">
+            <RefTag id={d.accountById.get(t.accountId)?.refId} className="mr-1.5" />
             {accountLabel(d, t.accountId)}
             {pid && <div className="text-[11px] text-muted">{personName(d, pid)}</div>}
           </div>

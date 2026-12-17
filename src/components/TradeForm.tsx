@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { accountOption } from '../lib/refId';
 import { db } from '../db/db';
 import { buildTrade, tradeToInput, type TradeInput } from '../db/repo';
 import type { Direction, Trade } from '../db/types';
@@ -56,7 +57,7 @@ export function TradeForm({ initial, d, onClose, defaultAccountId }: { initial?:
     >
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Field label="Account">
-          <Select value={inp.accountId} onChange={(e) => set({ accountId: e.target.value })} options={d.openAccounts.map((a) => ({ value: a.id, label: a.label }))} />
+          <Select value={inp.accountId} onChange={(e) => set({ accountId: e.target.value })} options={d.openAccounts.map((a) => ({ value: a.id, label: accountOption(a) }))} />
         </Field>
         <Field label="Kontrakt" hint="z. B. MNQZ26, NQH27">
           <Input value={inp.contract} onChange={(e) => set({ contract: e.target.value.toUpperCase() })} />
@@ -100,7 +101,7 @@ export function TradeForm({ initial, d, onClose, defaultAccountId }: { initial?:
           <Select
             value={inp.hedgeForAccountId ?? ''}
             onChange={(e) => set({ hedgeForAccountId: e.target.value || null })}
-            options={[{ value: '', label: 'automatisch' }, { value: '-', label: 'kein Hedge' }, ...d.accounts.filter((a) => a.id !== inp.accountId && a.type !== 'Own' && (!a.archived || a.id === inp.hedgeForAccountId)).map((a) => ({ value: a.id, label: a.label }))]}
+            options={[{ value: '', label: 'automatisch' }, { value: '-', label: 'kein Hedge' }, ...d.accounts.filter((a) => a.id !== inp.accountId && a.type !== 'Own' && (!a.archived || a.id === inp.hedgeForAccountId)).map((a) => ({ value: a.id, label: accountOption(a) }))]}
           />
         </Field>
         <Field label="Strategie-Tag">

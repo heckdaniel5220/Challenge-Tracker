@@ -120,3 +120,7 @@ Daraus berechnet: mein Anteil, Kundenanteil und der **Saldo** (wer wem was schul
 Jede Kostenbuchung (Eval-Kauf, Reset, Abo, Aktivierung …) hat **„Bezahlt aus“**: *Startinvestment* (eigenes Geld, Standard), *Payout* oder *Payout von Challenge X* (die Auswahl zeigt, wie viel vom Payout der Challenge noch frei ist). Beim Anlegen einer Challenge direkt neben „als Kosten buchen“ wählbar, sonst im Cashflow-Formular.
 
 Dashboard: „Gesamt investiert“ aufgeteilt in Startinvestment / aus Payouts, „Gesamt ausgezahlt“ mit reinvestiert / Cash-out, KPI **Startinvestment** mit „noch nicht zurückverdient“ bzw. ROI auf das eigene Geld. Account-Detail: ausgezahlt und davon reinvestiert. Cashflow-Liste und CSV-Export: Spalte „Bezahlt aus“. Bestehende Kosten gelten als Startinvestment.
+
+## Meine ID
+
+Jede Challenge hat eine persönliche ID (Standard `C-0001`, fortlaufend; frei änderbar, z. B. `MAX-01`, muss eindeutig sein). Bestehende Challenges werden beim Update nach Kaufdatum durchnummeriert. Die ID steht in Accounts-Liste (eigene Spalte, sortierbar, Suchfeld), Account-Detail, Kunden-Detail, Risiko-Tabelle, Trade-Journal, Cashflows, allen Account-Auswahlfeldern und den CSV-Exporten; die Journal-Suche findet sie ebenfalls.

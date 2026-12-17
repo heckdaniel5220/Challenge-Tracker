@@ -12,7 +12,7 @@ const de = (n: number) => n.toFixed(2).replace('.', ',');
 export function cashflowsCsv(rows: CashFlow[], d: AppData, rates: FxRate[]): string {
   const sorted = [...rows].sort((a, b) => (a.date < b.date ? -1 : 1));
   return toCsv(
-    ['Datum', 'Typ', 'Richtung', 'Firma', 'Account', 'Betrag', 'Währung', 'Kurs EUR/USD', 'Betrag EUR', 'EUR manuell', 'Bezahlt aus', 'Notiz'],
+    ['Datum', 'Typ', 'Richtung', 'Firma', 'Meine ID', 'Account', 'Betrag', 'Währung', 'Kurs EUR/USD', 'Betrag EUR', 'EUR manuell', 'Bezahlt aus', 'Notiz'],
     sorted.map((c) => {
       const sign = isIncome(c.type) ? 1 : -1;
       const rate = c.currency === 'EUR' ? 1 : rateFor(c.date, rates);
@@ -21,6 +21,7 @@ export function cashflowsCsv(rows: CashFlow[], d: AppData, rates: FxRate[]): str
         c.type,
         sign > 0 ? 'Einnahme' : 'Ausgabe',
         firmName(d, c.firmId),
+        (c.accountId && d.accountById.get(c.accountId)?.refId) || '',
         c.accountId ? accountLabel(d, c.accountId) : '',
         de(sign * c.amount),
         c.currency,
@@ -36,7 +37,7 @@ export function cashflowsCsv(rows: CashFlow[], d: AppData, rates: FxRate[]): str
 
 export function tradesCsv(rows: Trade[], d: AppData): string {
   return toCsv(
-    ['Handelstag', 'Entry (UTC)', 'Exit (UTC)', 'Entry (Berlin)', 'Account', 'Firma', 'Kontrakt', 'Root', 'Richtung', 'Kontrakte', 'Entry-Preis', 'Exit-Preis', 'Punkte', 'Ticks', 'Brutto', 'Commission', 'Fees', 'Netto', 'MAE', 'MFE', 'Strategie', 'Externe ID', 'Hedge', 'Copier', 'Markiert', 'Notiz'],
+    ['Handelstag', 'Entry (UTC)', 'Exit (UTC)', 'Entry (Berlin)', 'Meine ID', 'Account', 'Firma', 'Kontrakt', 'Root', 'Richtung', 'Kontrakte', 'Entry-Preis', 'Exit-Preis', 'Punkte', 'Ticks', 'Brutto', 'Commission', 'Fees', 'Netto', 'MAE', 'MFE', 'Strategie', 'Externe ID', 'Hedge', 'Copier', 'Markiert', 'Notiz'],
     [...rows]
       .sort((a, b) => (a.entryTime < b.entryTime ? -1 : 1))
       .map((t) => [
@@ -44,6 +45,7 @@ export function tradesCsv(rows: Trade[], d: AppData): string {
         t.entryTime,
         t.exitTime,
         formatBerlin(t.entryTime, true),
+        d.accountById.get(t.accountId)?.refId ?? '',
         accountLabel(d, t.accountId),
         firmName(d, d.accountById.get(t.accountId)?.firmId),
         t.contract,

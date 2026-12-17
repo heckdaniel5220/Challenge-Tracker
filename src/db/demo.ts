@@ -1,5 +1,6 @@
 import { db, uid } from './db';
 import type { Person, Account, ChallengeType, Settlement, HedgeEntry, AccountRules, CashFlow, CopierGroup, Direction, Firm, FxRate, Instrument, Trade } from './types';
+import { assignMissingRefIds } from '../lib/refId';
 import { buildTrade, clearAllData, type TradeInput } from './repo';
 import { addDays, todayBerlin, weekdayOf, zonedToUtc } from '../lib/calc/time';
 
@@ -268,6 +269,7 @@ export async function loadDemoData(): Promise<void> {
     await db.settlements.bulkPut(settlements);
     await db.challengeTypes.bulkPut(challengeTypes);
     await db.firms.bulkPut(firms);
+    assignMissingRefIds(accounts);
     await db.accounts.bulkPut(accounts);
     await db.trades.bulkPut(trades);
     await db.cashflows.bulkPut(cashflows);

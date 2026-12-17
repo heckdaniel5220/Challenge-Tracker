@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RefTag } from '../components/RefTag';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAccountStats, useData, useHedge, accountCashNet, firmName, personName } from '../state/data';
 import { Signed } from '../components/HedgePanel';
@@ -23,11 +24,19 @@ export default function AccountsPage() {
   const nav = useNavigate();
   const [edit, setEdit] = useState<Account | null>(null);
   const [tab, setTab] = useState<'open' | 'archived' | 'all'>('open');
-  const rows = f.accounts.filter((a) => (tab === 'all' ? true : tab === 'archived' ? !!a.archived : !a.archived));
+  const [q, setQ] = useState('');
+  const qs = q.trim().toLowerCase();
+  const rows = f.accounts.filter((a) => (tab === 'all' ? true : tab === 'archived' ? !!a.archived : !a.archived) && (!qs || [a.refId, a.label, a.accountId, personName(d, a.personId), firmName(d, a.firmId)].some((x) => x && x.toLowerCase().includes(qs))));
   const archivedCount = f.accounts.filter((a) => a.archived).length;
   const cost = (id: string) => d.cashflows.filter((c) => c.accountId === id && c.type !== 'Payout' && c.type !== 'Refund').reduce((s, c) => s + c.amount, 0);
   const paid = (id: string) => d.cashflows.filter((c) => c.accountId === id && c.type === 'Payout').reduce((s, c) => s + c.amount, 0);
   const cols: Column<Account>[] = [
+    {
+      key: 'ref',
+      label: 'ID',
+      sort: (a) => a.refId ?? '',
+      render: (a) => <RefTag id={a.refId} />
+    },
     {
       key: 'label',
       label: 'Account',
@@ -71,6 +80,9 @@ export default function AccountsPage() {
         }
       />
       <FilterBar d={d} show={['person', 'firm', 'status', 'type', 'platform', 'tags', 'copier']} />
+      <div className="mb-3">
+        <input className="inp !w-80" placeholder="Suche: Meine ID, Label, Account-ID, Kunde, Firma" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       <Tabs
         value={tab}
         onChange={setTab}
