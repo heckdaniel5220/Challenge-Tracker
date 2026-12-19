@@ -6,7 +6,8 @@ import { useVault } from '../state/vault';
 import { analyze, biasFor, ema, labelFor, sessionVwap, type TfTrend, type TrendResult } from '../lib/trend';
 import { PX_DEFAULTS, type ProjectXConfig } from '../lib/market/projectx';
 import { loadFreeConfig, loadPxConfig, loadTrendSource, saveFreeConfig, savePxConfig, saveTrendSource, type TrendSource } from '../lib/market/config';
-import { FREE_DEFAULTS, isRth, type FreeConfig } from '../lib/market/free';
+import { buildEa, FREE_DEFAULTS, isRth, newChannel, type FreeConfig } from '../lib/market/free';
+import eaTemplate from '../../proxy/PropLedgerBridge.mq5?raw';
 import workerCode from '../../proxy/cloudflare-worker.js?raw';
 import { useLiveMarket, type FeedMode, type FeedStatus, type SymbolFeed } from '../lib/market/useLiveMarket';
 import { tradingDay } from '../lib/calc/time';
@@ -259,10 +260,18 @@ function ConfigModal({ initial, onSave, onClose, onDelete }: { initial: ProjectX
 }
 
 function FreeConfigModal({ initial, onSave, onClose }: { initial: FreeConfig; onSave: (c: FreeConfig) => void; onClose: () => void }) {
-  const [c, setC] = useState<FreeConfig>(initial);
+  const [c, setC] = useState<FreeConfig>(() => ({ ...initial, mt5Channel: initial.mt5Channel || newChannel() }));
   const [syms, setSyms] = useState(initial.yahooSymbols.join(', '));
   const [copied, setCopied] = useState(false);
-  const ok = c.proxyUrl.trim() || (c.alpacaKey.trim() && c.alpacaSecret.trim());
+  const ok = !!c.proxyUrl.trim() || !!(c.alpacaKey.trim() && c.alpacaSecret.trim());
+  const downloadEa = () => {
+    const blob = new Blob([buildEa(eaTemplate, c)], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'PropLedgerBridge.mq5';
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   return (
     <Modal
       title="Kostenlose Marktdaten"
@@ -300,7 +309,42 @@ function FreeConfigModal({ initial, onSave, onClose }: { initial: FreeConfig; on
           <Field label="ETF-Symbol" hint="QQQ bildet den Nasdaq-100 ab – gleiche Richtung wie NQ">
             <Input value={c.etfSymbol} onChange={(e) => setC({ ...c, etfSymbol: e.target.value.toUpperCase() })} />
           </Field>
-          <p className="text-[11.5px] text-muted">Keys werden mit deinem Master-Passwort verschlüsselt gespeichert. Eins von beiden reicht, beide zusammen sind am besten.</p>
+          <div className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-muted">3 · MetaTrader 5 (z. B. Vantage) – NAS100 live, 23 h</div>
+          <label className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={c.mt5Enabled} onChange={(e) => setC({ ...c, mt5Enabled: e.target.checked })} data-testid="mt5-enabled" />
+            MT5-Bridge nutzen (braucht Proxy-URL + D1-Binding am Worker)
+          </label>
+          {c.mt5Enabled && (
+            <div className="grid gap-2 rounded-sm border border-line p-3 text-[12.5px]">
+              <Field label="Kanal-ID (geheim halten, steckt im EA)">
+                <div className="flex gap-2">
+                  <Input value={c.mt5Channel} readOnly className="font-mono" data-testid="mt5-channel" />
+                  <button className="btn btn-sm" onClick={() => setC({ ...c, mt5Channel: newChannel() })} title="Neue Kanal-ID – danach EA neu herunterladen">
+                    Neu
+                  </button>
+                </div>
+              </Field>
+              <button className="btn btn-primary" disabled={!c.proxyUrl.trim()} onClick={downloadEa} data-testid="mt5-download">
+                EA herunterladen (PropLedgerBridge.mq5)
+              </button>
+              <ol className="list-decimal space-y-1 pl-4 text-muted">
+                <li>
+                  Cloudflare: <b>Storage &amp; Databases → D1 → Create</b> (Name <code>prop-ledger</code>). Dann Worker <code>prop-proxy</code> → <b>Settings → Bindings → Add → D1 database</b>, Variable name <code>DB</code> → Datenbank wählen → <b>Deploy</b>. Worker-Code rechts muss die neue Version sein.
+                </li>
+                <li>
+                  MT5: <b>Datei → Dateiordner öffnen</b> → <code>MQL5\Experts</code> → EA-Datei hineinkopieren → im Navigator rechtsklick <b>Experts → Aktualisieren</b>.
+                </li>
+                <li>
+                  <b>Extras → Optionen → Expert Advisors</b>: „Algo-Trading erlauben“ + „WebRequest für folgende URLs erlauben“ → <code>{c.proxyUrl.trim() || 'deine Proxy-URL'}</code> hinzufügen.
+                </li>
+                <li>
+                  NAS100-Chart öffnen (bei Vantage <code>NAS100</code>) → EA <b>PropLedgerBridge</b> auf den Chart ziehen → OK. Oben links im Chart steht dann „→ Prop Ledger OK“.
+                </li>
+              </ol>
+              <p className="text-[11.5px] text-muted">Der EA handelt nicht, er liest nur Kurse. Daten kommen, solange MT5 läuft.</p>
+            </div>
+          )}
+          <p className="text-[11.5px] text-muted">Keys werden mit deinem Master-Passwort verschlüsselt gespeichert. Eine Quelle reicht, mehrere zusammen sind am besten.</p>
         </div>
         <div className="grid content-start gap-2 text-[12.5px]">
           <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted">Einrichtung (einmalig, ~5 min, 0 $)</div>
@@ -409,7 +453,7 @@ export default function LiveTrendPage() {
     <div>
       <PageHeader
         title="Live-Trend"
-        sub={source === 'free' ? `${(free?.yahooSymbols ?? FREE_DEFAULTS.yahooSymbols).join(' / ')} (Yahoo) + ${free?.etfSymbol || 'QQQ'} (Alpaca) · Multi-Timeframe 1m · 5m · 15m` : `${(cfg?.symbols ?? PX_DEFAULTS.symbols).join(' / ')} · Multi-Timeframe 1m · 5m · 15m · ProjectX Gateway`}
+        sub={source === 'free' ? `${(free?.yahooSymbols ?? FREE_DEFAULTS.yahooSymbols).join(' / ')} (Yahoo) + ${free?.etfSymbol || 'QQQ'} (Alpaca)${free?.mt5Enabled ? ' + MT5' : ''} · Multi-Timeframe 1m · 5m · 15m` : `${(cfg?.symbols ?? PX_DEFAULTS.symbols).join(' / ')} · Multi-Timeframe 1m · 5m · 15m · ProjectX Gateway`}
         actions={
           <>
             <StatusPill status={status} mode={mode} />

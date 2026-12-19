@@ -3,7 +3,7 @@ import { applyTick, type Bar } from '../trend';
 import { tradingDay } from '../calc/time';
 import { connectMarketHub, mergeBars, ProjectXClient, type ProjectXConfig } from './projectx';
 import { MarketSim } from './sim';
-import { fetchAlpacaBars, fetchYahoo, streamAlpaca, type FreeConfig } from './free';
+import { fetchAlpacaBars, fetchMt5, fetchYahoo, streamAlpaca, type FreeConfig } from './free';
 
 export type FeedMode = 'off' | 'live' | 'free' | 'demo';
 export type FeedStatus = 'aus' | 'verbinde' | 'verbunden' | 'verbinde neu' | 'getrennt' | 'fehler';
@@ -97,7 +97,8 @@ export function useLiveMarket(cfg: ProjectXConfig | null, free: FreeConfig | nul
       const report = () => setError(errs.size ? Array.from(errs.values()).join(' · ') : null);
       const yahoo = free.proxyUrl.trim() ? free.yahooSymbols.map((s) => s.trim().toUpperCase()).filter(Boolean) : [];
       const etf = free.alpacaKey.trim() && free.alpacaSecret.trim() ? free.etfSymbol.trim().toUpperCase() : '';
-      if (!yahoo.length && !etf) {
+      const mt5 = free.mt5Enabled && free.proxyUrl.trim() && free.mt5Channel.length >= 16;
+      if (!yahoo.length && !etf && !mt5) {
         setStatus('fehler');
         setError('Proxy-URL (für Yahoo) oder Alpaca-Key + Secret eintragen');
       }
@@ -136,6 +137,46 @@ export function useLiveMarket(cfg: ProjectXConfig | null, free: FreeConfig | nul
       if (yahoo.length) {
         void pollYahoo(true);
         const iv = window.setInterval(() => void pollYahoo(false), 20000);
+        cleanups.push(() => window.clearInterval(iv));
+      }
+      if (mt5) {
+        // MT5 bridge: EA pushes every ~3 s to the worker, we poll the tail every 3 s
+        let mt5Id = '';
+        const pollMt5 = async () => {
+          const f = mt5Id ? data.current.get(mt5Id) : undefined;
+          try {
+            const snap = await fetchMt5(free, f ? f.bars[f.bars.length - 1].t - 60000 : 0);
+            if (cancelled) return;
+            if (!snap || !snap.bars.length) {
+              errs.set('mt5', 'MT5: noch keine Daten – EA in MT5 gestartet und WebRequest-URL freigegeben?');
+              report();
+              return;
+            }
+            errs.delete('mt5');
+            const price = snap.bid ?? snap.bars[snap.bars.length - 1].c;
+            const tickTs = snap.ts || snap.updated;
+            if (!f || f.symbol !== snap.symbol) {
+              mt5Id = `MT5.${snap.symbol}`;
+              addFeed(snap.symbol, mt5Id, snap.bars, { contractName: 'MT5 · CFD', source: 'MT5', delayMin: 0 });
+              const nf = data.current.get(mt5Id)!;
+              nf.lastTick = tickTs;
+            } else {
+              f.bars = mergeBars(f.bars, snap.bars);
+              const sc = sessionChange(f.bars);
+              f.last = price;
+              f.change = sc.change;
+              f.changePct = sc.changePct;
+              f.lastTick = tickTs;
+              dirty.current = true;
+            }
+            ok();
+          } catch (e) {
+            errs.set('mt5', (e as Error).message);
+          }
+          report();
+        };
+        void pollMt5();
+        const iv = window.setInterval(() => void pollMt5(), 3000);
         cleanups.push(() => window.clearInterval(iv));
       }
       if (etf) {

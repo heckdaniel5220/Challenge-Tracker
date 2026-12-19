@@ -7,6 +7,9 @@ export interface FreeConfig {
   alpacaKey: string;
   alpacaSecret: string;
   etfSymbol: string;
+  /** MetaTrader 5 bridge (EA → worker → app) */
+  mt5Enabled: boolean;
+  mt5Channel: string;
 }
 
 export const FREE_DEFAULTS: FreeConfig = {
@@ -14,8 +17,53 @@ export const FREE_DEFAULTS: FreeConfig = {
   yahooSymbols: ['NQ=F', 'MNQ=F'],
   alpacaKey: '',
   alpacaSecret: '',
-  etfSymbol: 'QQQ'
+  etfSymbol: 'QQQ',
+  mt5Enabled: false,
+  mt5Channel: ''
 };
+
+/** Random channel id for the MT5 bridge (doubles as access token). */
+export function newChannel(): string {
+  const b = crypto.getRandomValues(new Uint8Array(18));
+  return Array.from(b, (x) => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x % 62]).join('');
+}
+
+export interface Mt5Snapshot {
+  symbol: string;
+  digits: number;
+  bid: number | null;
+  ask: number | null;
+  ts: number;
+  updated: number;
+  bars: Bar[];
+}
+
+export async function fetchMt5(cfg: FreeConfig, since = 0): Promise<Mt5Snapshot | null> {
+  const base = cfg.proxyUrl.trim().replace(/\/+$/, '');
+  let res: Response;
+  try {
+    res = await fetch(`${base}/mt5?ch=${encodeURIComponent(cfg.mt5Channel)}${since ? `&since=${since}` : ''}`, { cache: 'no-store' });
+  } catch (e) {
+    throw new FeedError(`MT5-Bridge nicht erreichbar: ${(e as Error).message}`);
+  }
+  if (res.status === 404) return null;
+  const j = (await res.json().catch(() => ({}))) as Partial<Omit<Mt5Snapshot, 'bars'>> & { error?: string; bars?: number[][] };
+  if (!res.ok) throw new FeedError(`MT5-Bridge: ${j.error ?? 'HTTP ' + res.status}`);
+  return {
+    symbol: String(j.symbol ?? 'MT5'),
+    digits: Number(j.digits) || 2,
+    bid: j.bid ?? null,
+    ask: j.ask ?? null,
+    ts: Number(j.ts) || 0,
+    updated: Number(j.updated) || 0,
+    bars: (j.bars ?? []).map((b) => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: b[5] ?? 0 }))
+  };
+}
+
+/** EA source with the user's worker URL and channel filled in. */
+export function buildEa(template: string, cfg: FreeConfig): string {
+  return template.replace('{{PROXY_URL}}', cfg.proxyUrl.trim().replace(/\/+$/, '')).replace('{{CHANNEL}}', cfg.mt5Channel);
+}
 
 export class FeedError extends Error {}
 

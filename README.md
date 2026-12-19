@@ -145,6 +145,8 @@ Zwei Datenquellen (Tabs auf der Seite):
 
 **Kostenlos (Standard):** Yahoo Finance `NQ=F` / `MNQ=F` (~10 min verzögert, So–Fr fast 24 h, alle 20 s abgefragt) + Alpaca IEX `QQQ` in Echtzeit (WebSocket, 9:30–16:00 ET). Während der US-Börsenzeit bestimmt QQQ das Gesamturteil, sonst die Futures. Yahoo braucht einen CORS-Proxy: `proxy/cloudflare-worker.js` als Cloudflare Worker deployen (Free Tier 100k Requests/Tag), URL unter **Datenquelle einrichten** eintragen. Alpaca: kostenloses Konto → Paper Trading → API Keys.
 
+**MT5-Bridge (z. B. Vantage NAS100, Echtzeit, 23 h, 0 $):** Expert Advisor `proxy/PropLedgerBridge.mq5` (im Einrichtungsdialog mit Proxy-URL + Kanal-ID vorbefüllt herunterladen) schickt alle 3 s die M1-Kerzen des Chart-Symbols an den Worker, der sie in Cloudflare D1 ablegt (Binding `DB`); Live-Trend pollt alle 3 s. Server-Zeit wird im EA nach UTC umgerechnet. Der EA handelt nicht.
+
 ### ProjectX
 
 Navigation **Live-Trend** (`#/trend`). Unter **ProjectX-Zugang** Benutzername + API-Key hinterlegen (AES-GCM-verschlüsselt mit dem Master-Passwort, nur im aktiven Zugang), API-/Realtime-URL (Default TopstepX: `api.topstepx.com` / `rtc.topstepx.com`) und Kontrakte (Default `NQZ6, MNQZ6`, bei Rollover z. B. `NQH7, MNQH7`).
