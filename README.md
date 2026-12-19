@@ -138,3 +138,6 @@ Eigene Seite unter Übersicht → „Indikator“ (alte Adresse `#/case` leitet 
 - **Roulette:** Europäischer Kessel, 37 Fächer, gleichverteilt (Rejection Sampling, kein Modulo-Bias). Rot → SHORT (18/37 = 48,65 %), Schwarz → LONG (48,65 %), 0 → kein Trade (2,70 %).
 
 Sound per Web Audio (oben rechts abschaltbar), Leertaste/Enter überspringt, Esc schließt. Verlauf und Statistik lokal im Browser (localStorage).
+
+## Mehrere Zugänge
+Auf dem Sperrbildschirm „Neuer Zugang“ → Name + Farbe → danach eigenes Master-Passwort festlegen. Jeder Zugang hat eine eigene IndexedDB-Datenbank (`prop-ledger-<id>`, der ursprüngliche Zugang bleibt `prop-ledger`) und ein eigenes Master-Passwort; Daten mischen sich nie. Wechseln über den Sperrbildschirm (Zugang anklicken → dessen Passwort) oder Einstellungen → Zugänge. Dort auch Umbenennen und Löschen (nur nicht-aktive Zugänge, mit deren Master-Passwort + Namensbestätigung). Alles lokal pro Browser/Gerät, kein Server.

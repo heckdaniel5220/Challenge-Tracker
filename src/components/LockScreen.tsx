@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useVault } from '../state/vault';
 import { Wordmark } from './Logo';
+import { ProfilePicker } from './ProfilePicker';
+import { activeProfile } from '../lib/profiles';
 
 export function LockScreen() {
   const v = useVault();
@@ -9,6 +11,7 @@ export function LockScreen() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const setup = v.status === 'setup';
+  const profile = activeProfile();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,11 +33,15 @@ export function LockScreen() {
 
   return (
     <div className="flex min-h-full items-center justify-center p-4">
-      <form onSubmit={submit} className="card w-full max-w-sm p-7">
-        <div className="mb-8">
+      <div className="card w-full max-w-sm p-7">
+        <div className="mb-6">
           <Wordmark />
-          <div className="mt-8 text-[26px] font-semibold leading-none tracking-[-0.03em]">{setup ? 'Master-Passwort festlegen' : 'Gesperrt'}</div>
-          <div className="mt-2 text-[13px] text-muted">{setup ? 'Einmalig für diesen Browser.' : 'Master-Passwort eingeben, um fortzufahren.'}</div>
+        </div>
+        <ProfilePicker />
+        <form onSubmit={submit}>
+        <div className="mb-5">
+          <div className="text-[24px] font-semibold leading-tight tracking-[-0.03em]">{setup ? `„${profile.name}“ einrichten` : profile.name}</div>
+          <div className="mt-1.5 text-[13px] text-muted">{setup ? 'Master-Passwort für diesen Zugang festlegen.' : 'Gesperrt. Master-Passwort eingeben.'}</div>
         </div>
         {setup && (
           <p className="mb-4 text-xs text-muted">
@@ -54,7 +61,8 @@ export function LockScreen() {
         <button className="btn btn-primary w-full" disabled={busy || !pw}>
           {busy ? 'Schlüssel wird abgeleitet …' : setup ? 'Anlegen & entsperren' : 'Entsperren'}
         </button>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

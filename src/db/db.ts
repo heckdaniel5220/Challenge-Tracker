@@ -1,3 +1,4 @@
+import { activeProfileId, dbNameFor } from '../lib/profiles';
 import Dexie, { type Table } from 'dexie';
 import type { Person, Account, ChallengeType, Settlement, HedgeEntry, CashFlow, CopierGroup, Credential, Firm, FxRate, HedgeGroup, Instrument, MetaEntry, Trade } from './types';
 import { DEFAULT_INSTRUMENTS } from '../lib/calc/instruments';
@@ -123,7 +124,7 @@ export class PropLedgerDB extends Dexie {
   }
 }
 
-export const db = new PropLedgerDB();
+export const db = new PropLedgerDB(dbNameFor(activeProfileId()));
 
 export const DATA_TABLES = ['instruments', 'persons', 'firms', 'challengeTypes', 'accounts', 'credentials', 'cashflows', 'settlements', 'hedgeEntries', 'trades', 'hedgeGroups', 'copierGroups', 'fxRates', 'meta'] as const;
 export type DataTable = (typeof DATA_TABLES)[number];

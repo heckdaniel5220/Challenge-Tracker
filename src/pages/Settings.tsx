@@ -9,6 +9,7 @@ import { clearAllData } from '../db/repo';
 import { loadDemoData } from '../db/demo';
 import { downloadText } from '../lib/download';
 import { formatBerlin, todayBerlin } from '../lib/calc/time';
+import { ProfilesCard } from '../components/ProfilesCard';
 
 export default function SettingsPage() {
   const d = useData();
@@ -45,6 +46,7 @@ export default function SettingsPage() {
       <PageHeader title="Einstellungen" />
       {msg && <div className={`card mb-4 p-3 text-sm ${msg.ok ? 'border-pos/50 text-pos' : 'border-neg/50 text-neg'}`}>{msg.text}</div>}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <ProfilesCard />
         <Card title="Sicherheit">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Auto-Lock nach (Minuten)">

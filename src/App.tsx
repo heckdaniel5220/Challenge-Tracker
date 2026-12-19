@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { VaultProvider, useVault } from './state/vault';
 import { FilterProvider } from './state/filters';
@@ -23,7 +23,9 @@ import PersonDetailPage from './pages/PersonDetail';
 import IndicatorPage from './pages/Indicator';
 import { ensureInstruments } from './db/db';
 import { Wordmark } from './components/Logo';
-import { Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate, Dices } from 'lucide-react';
+import { ProfileDot } from './components/ProfilePicker';
+import { activeProfile, ensureRegistry } from './lib/profiles';
+import { Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate, Dices, ArrowLeftRight } from 'lucide-react';
 
 const NAV = [
   { group: 'Übersicht', items: [
@@ -58,8 +60,17 @@ function Shell() {
   useEffect(() => setMenu(false), [loc.pathname]);
   useEffect(() => {
     void ensureInstruments();
+    ensureRegistry();
   }, []);
 
+  const [profileRev, setProfileRev] = useState(0);
+  useEffect(() => {
+    const h = () => setProfileRev((r) => r + 1);
+    window.addEventListener('pl-profile-changed', h);
+    return () => window.removeEventListener('pl-profile-changed', h);
+  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const profile = useMemo(() => activeProfile(), [profileRev]);
   if (v.status === 'loading') return <div className="p-8 text-muted">Lade …</div>;
   if (v.status !== 'unlocked') return <LockScreen />;
 
@@ -93,9 +104,18 @@ function Shell() {
           ))}
         </nav>
         <div className="border-t border-line p-3">
-          <button className="btn w-full justify-start text-muted hover:text-fg" onClick={v.lock}>
-            <Lock size={14} strokeWidth={1.75} /> Sperren
-          </button>
+          <div className="mb-2 flex items-center gap-2 px-1 text-[12.5px]" title="Aktiver Zugang">
+            <ProfileDot color={profile.color} size={8} />
+            <span className="truncate text-fg">{profile.name}</span>
+          </div>
+          <div className="flex gap-1.5">
+            <button className="btn flex-1 justify-start text-muted hover:text-fg" onClick={v.lock}>
+              <Lock size={14} strokeWidth={1.75} /> Sperren
+            </button>
+            <button className="btn text-muted hover:text-fg" onClick={v.lock} title="Zugang wechseln" aria-label="Zugang wechseln">
+              <ArrowLeftRight size={14} strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
       </aside>
       {menu && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setMenu(false)} />}
