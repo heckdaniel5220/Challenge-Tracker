@@ -21,17 +21,19 @@ import SettingsPage from './pages/Settings';
 import PersonsPage from './pages/Persons';
 import PersonDetailPage from './pages/PersonDetail';
 import IndicatorPage from './pages/Indicator';
+import LiveTrendPage from './pages/LiveTrend';
 import { ensureInstruments } from './db/db';
 import { Wordmark } from './components/Logo';
 import { ProfileDot } from './components/ProfilePicker';
 import { activeProfile, ensureRegistry } from './lib/profiles';
-import { Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate, Dices, ArrowLeftRight } from 'lucide-react';
+import { Building2, Copy, LayoutDashboard, List, Lock, Menu, RefreshCw, Settings, ShieldAlert, Upload, Users, Wallet, Hash, Layers, LayoutTemplate, Dices, ArrowLeftRight, Activity } from 'lucide-react';
 
 const NAV = [
   { group: 'Übersicht', items: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/persons', label: 'Kunden', icon: Users },
     { to: '/risk', label: 'Risiko', icon: ShieldAlert },
+    { to: '/trend', label: 'Live-Trend', icon: Activity },
     { to: '/indicator', label: 'Indikator', icon: Dices }
   ] },
   { group: 'Daten', items: [
@@ -151,6 +153,7 @@ function Shell() {
             <Route path="/copier" element={<CopierPage />} />
             <Route path="/subscriptions" element={<SubscriptionsPage />} />
             <Route path="/instruments" element={<InstrumentsPage />} />
+            <Route path="/trend" element={<LiveTrendPage />} />
             <Route path="/indicator" element={<IndicatorPage />} />
             <Route path="/case" element={<Navigate to="/indicator" replace />} />
             <Route path="/settings" element={<SettingsPage />} />

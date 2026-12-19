@@ -139,5 +139,15 @@ Eigene Seite unter Übersicht → „Indikator“ (alte Adresse `#/case` leitet 
 
 Sound per Web Audio (oben rechts abschaltbar), Leertaste/Enter überspringt, Esc schließt. Verlauf und Statistik lokal im Browser (localStorage).
 
+## Live-Trend (NQ / MNQ über ProjectX)
+
+Navigation **Live-Trend** (`#/trend`). Unter **ProjectX-Zugang** Benutzername + API-Key hinterlegen (AES-GCM-verschlüsselt mit dem Master-Passwort, nur im aktiven Zugang), API-/Realtime-URL (Default TopstepX: `api.topstepx.com` / `rtc.topstepx.com`) und Kontrakte (Default `NQZ6, MNQZ6`, bei Rollover z. B. `NQH7, MNQH7`).
+
+- Daten: `POST /api/Auth/loginKey` → `Contract/search` → `History/retrieveBars` (1m, ~1500 Bars) + SignalR-Market-Hub (`GatewayQuote`, `GatewayTrade`); Tail-Resync alle 60 s.
+- Analyse je 1m / 5m / 15m, fünf Signale à ±1: Kurs vs. EMA 21, EMA-9/21/50-Staffel, EMA-21-Steigung (5 Bars), +DI vs. −DI (14), Kurs vs. Session-VWAP (ab 18:00 ET). Totzonen = 0,25–0,3 × ATR(14).
+- Gesamtscore −100..+100: Gewichtung 1:2:3, je Timeframe gedämpft mit ADX/25 (min. 0,3). ≥ +20 Aufwärts, ≥ +60 stark, ≤ −20 Abwärts, sonst Seitwärts.
+- **Demo** startet einen Random-Walk-Feed ohne API-Key.
+- Läuft komplett im Browser: Blockt die ProjectX-API CORS, als API-URL einen lokalen Proxy eintragen.
+
 ## Mehrere Zugänge
 Auf dem Sperrbildschirm „Neuer Zugang“ → Name + Farbe → danach eigenes Master-Passwort festlegen. Jeder Zugang hat eine eigene IndexedDB-Datenbank (`prop-ledger-<id>`, der ursprüngliche Zugang bleibt `prop-ledger`) und ein eigenes Master-Passwort; Daten mischen sich nie. Wechseln über den Sperrbildschirm (Zugang anklicken → dessen Passwort) oder Einstellungen → Zugänge. Dort auch Umbenennen und Löschen (nur nicht-aktive Zugänge, mit deren Master-Passwort + Namensbestätigung). Alles lokal pro Browser/Gerät, kein Server.
