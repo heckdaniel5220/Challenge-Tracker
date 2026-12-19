@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, KeyRound, Play, Power, Radio } from 'lucide-react';
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Badge, Card, Field, Input, Modal, PageHeader } from '../components/ui';
+import { Badge, Card, Field, Input, Modal, PageHeader, Tabs } from '../components/ui';
 import { useVault } from '../state/vault';
 import { analyze, biasFor, ema, labelFor, sessionVwap, type TfTrend, type TrendResult } from '../lib/trend';
 import { PX_DEFAULTS, type ProjectXConfig } from '../lib/market/projectx';
-import { loadPxConfig, savePxConfig } from '../lib/market/config';
+import { loadFreeConfig, loadPxConfig, loadTrendSource, saveFreeConfig, savePxConfig, saveTrendSource, type TrendSource } from '../lib/market/config';
+import { FREE_DEFAULTS, isRth, type FreeConfig } from '../lib/market/free';
+import workerCode from '../../proxy/cloudflare-worker.js?raw';
 import { useLiveMarket, type FeedMode, type FeedStatus, type SymbolFeed } from '../lib/market/useLiveMarket';
 import { tradingDay } from '../lib/calc/time';
 
@@ -108,16 +110,20 @@ function MiniChart({ feed }: { feed: SymbolFeed }) {
 }
 
 function SymbolCard({ feed, res }: { feed: SymbolFeed; res: TrendResult }) {
+  const closed = !!feed.proxyFor && !isRth();
   const stale = Date.now() - feed.lastTick > 90_000;
   return (
     <Card
       title={
         <span className="flex items-center gap-2">
           <span className="font-mono text-[15px] font-semibold">{feed.symbol}</span>
-          <span className="font-mono text-[10.5px] text-muted">{feed.contractId}</span>
+          <span className="font-mono text-[10.5px] text-muted">{feed.contractName ?? feed.contractId}</span>
+          <Badge tone={feed.delayMin ? 'warn' : 'pos'} title={feed.proxyFor ? `ETF-Ersatz für ${feed.proxyFor}` : undefined}>
+            {feed.source} · {feed.delayMin ? `~${feed.delayMin} min verzögert` : 'live'}
+          </Badge>
         </span>
       }
-      actions={stale ? <Badge tone="warn">keine Ticks</Badge> : <Badge tone={res.bias === 'LONG' ? 'pos' : res.bias === 'SHORT' ? 'neg' : 'default'}>{res.bias}</Badge>}
+      actions={closed ? <Badge>Börse zu</Badge> : stale ? <Badge tone="warn">keine Ticks</Badge> : <Badge tone={res.bias === 'LONG' ? 'pos' : res.bias === 'SHORT' ? 'neg' : 'default'}>{res.bias}</Badge>}
     >
       <div className="flex items-end justify-between gap-3">
         <div>
@@ -252,21 +258,103 @@ function ConfigModal({ initial, onSave, onClose, onDelete }: { initial: ProjectX
   );
 }
 
+function FreeConfigModal({ initial, onSave, onClose }: { initial: FreeConfig; onSave: (c: FreeConfig) => void; onClose: () => void }) {
+  const [c, setC] = useState<FreeConfig>(initial);
+  const [syms, setSyms] = useState(initial.yahooSymbols.join(', '));
+  const [copied, setCopied] = useState(false);
+  const ok = c.proxyUrl.trim() || (c.alpacaKey.trim() && c.alpacaSecret.trim());
+  return (
+    <Modal
+      title="Kostenlose Marktdaten"
+      wide
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button className="btn btn-primary" disabled={!ok} onClick={() => onSave({ ...c, proxyUrl: c.proxyUrl.trim(), yahooSymbols: syms.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean) })}>
+            Speichern & verbinden
+          </button>
+        </>
+      }
+    >
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid content-start gap-3">
+          <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted">1 · Yahoo Finance – NQ/MNQ-Futures, ~10 min verzögert, 23 h</div>
+          <Field label="Proxy-URL (Cloudflare Worker)" hint="z. B. https://prop-proxy.deinname.workers.dev">
+            <Input value={c.proxyUrl} onChange={(e) => setC({ ...c, proxyUrl: e.target.value })} placeholder="https://….workers.dev" />
+          </Field>
+          <Field label="Yahoo-Symbole" hint="Front-Month fortlaufend, kein Rollover nötig">
+            <Input value={syms} onChange={(e) => setSyms(e.target.value)} />
+          </Field>
+          <div className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-muted">2 · Alpaca – QQQ in Echtzeit (9:30–16:00 ET)</div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="API Key ID">
+              <Input value={c.alpacaKey} onChange={(e) => setC({ ...c, alpacaKey: e.target.value })} autoComplete="off" />
+            </Field>
+            <Field label="Secret Key">
+              <Input type="password" value={c.alpacaSecret} onChange={(e) => setC({ ...c, alpacaSecret: e.target.value })} autoComplete="off" />
+            </Field>
+          </div>
+          <Field label="ETF-Symbol" hint="QQQ bildet den Nasdaq-100 ab – gleiche Richtung wie NQ">
+            <Input value={c.etfSymbol} onChange={(e) => setC({ ...c, etfSymbol: e.target.value.toUpperCase() })} />
+          </Field>
+          <p className="text-[11.5px] text-muted">Keys werden mit deinem Master-Passwort verschlüsselt gespeichert. Eins von beiden reicht, beide zusammen sind am besten.</p>
+        </div>
+        <div className="grid content-start gap-2 text-[12.5px]">
+          <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted">Einrichtung (einmalig, ~5 min, 0 $)</div>
+          <ol className="list-decimal space-y-1.5 pl-4 text-muted">
+            <li>
+              <span className="text-fg">Cloudflare:</span> kostenlos registrieren auf dash.cloudflare.com → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Create Worker</b> → Name z. B. <code>prop-proxy</code> → <b>Deploy</b>.
+            </li>
+            <li>
+              <b>Edit code</b> → alles löschen → Code unten einfügen → <b>Deploy</b>. Die angezeigte <code>…workers.dev</code>-URL oben als Proxy-URL eintragen.
+            </li>
+            <li>
+              <span className="text-fg">Alpaca:</span> kostenlos registrieren auf alpaca.markets (kein Geld einzahlen nötig) → Dashboard auf <b>Paper Trading</b> → rechts <b>API Keys</b> → <b>Generate</b> → Key ID + Secret oben eintragen.
+            </li>
+          </ol>
+          <div className="mt-2 flex items-center justify-between">
+            <span className="font-mono text-[10.5px] uppercase tracking-wider text-muted">Worker-Code</span>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                void navigator.clipboard.writeText(workerCode);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+              }}
+            >
+              {copied ? 'Kopiert ✓' : 'Code kopieren'}
+            </button>
+          </div>
+          <pre className="max-h-[260px] overflow-auto rounded-sm border border-line bg-black/60 p-2 font-mono text-[10.5px] leading-snug text-muted">{workerCode}</pre>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export default function LiveTrendPage() {
   const { key } = useVault();
   const [cfg, setCfg] = useState<ProjectXConfig | null>(null);
+  const [free, setFree] = useState<FreeConfig | null>(null);
+  const [source, setSource] = useState<TrendSource>('free');
   const [loaded, setLoaded] = useState(false);
   const [mode, setMode] = useState<FeedMode>('off');
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<'px' | 'free' | null>(null);
   const [, setNow] = useState(0);
-  const { feeds, status, error } = useLiveMarket(cfg, mode);
+  const { feeds, status, error } = useLiveMarket(cfg, free, mode);
 
   useEffect(() => {
     if (!key) return;
-    void loadPxConfig(key).then((c) => {
-      setCfg(c);
+    void Promise.all([loadPxConfig(key), loadFreeConfig(key), loadTrendSource()]).then(([p, f, src]) => {
+      setCfg(p);
+      setFree(f);
+      setSource(src);
       setLoaded(true);
-      if (c) setMode('live');
+      if (src === 'projectx' && p) setMode('live');
+      if (src === 'free' && f) setMode('free');
     });
   }, [key]);
   useEffect(() => {
@@ -274,58 +362,90 @@ export default function LiveTrendPage() {
     return () => window.clearInterval(iv);
   }, []);
 
+  const configured = source === 'free' ? !!free : !!cfg;
+  const connect = () => setMode(source === 'free' ? 'free' : 'live');
+  const switchSource = (s: TrendSource) => {
+    setSource(s);
+    void saveTrendSource(s);
+    setMode(s === 'free' ? (free ? 'free' : 'off') : cfg ? 'live' : 'off');
+  };
+
   const results = useMemo(() => feeds.map((f) => ({ feed: f, res: analyze(f.bars) })), [feeds]);
-  const combined = results.length ? Math.round(results.reduce((s, r) => s + r.res.score, 0) / results.length) : 0;
-  const agree = results.length > 1 && results.every((r) => r.res.bias === results[0].res.bias);
-  const lastTick = Math.max(0, ...feeds.map((f) => f.lastTick));
+  // Primary: real-time feeds that are actually ticking (e.g. QQQ during RTH), else everything else.
+  const realtime = results.filter((r) => !r.feed.delayMin && (!r.feed.proxyFor || isRth()) && Date.now() - r.feed.lastTick < 120_000);
+  const futures = results.filter((r) => !r.feed.proxyFor);
+  const primary = realtime.length ? realtime : futures.length ? futures : results;
+  const combined = primary.length ? Math.round(primary.reduce((s, r) => s + r.res.score, 0) / primary.length) : 0;
+  const allAgree = results.length > 1 && results.every((r) => r.res.bias === results[0].res.bias);
+  const lastTick = Math.max(0, ...primary.map((r) => r.feed.lastTick));
+  const delay = Math.max(0, ...primary.map((r) => r.feed.delayMin));
   const label = labelFor(combined);
   const bias = biasFor(combined);
+  const basis = mode === 'demo' ? 'Demo-Daten (Random Walk)' : `${primary.map((r) => r.feed.symbol).join(' + ')} · ${delay ? `~${delay} min verzögert` : 'live'}`;
 
-  const save = async (c: ProjectXConfig) => {
+  const savePx = async (c: ProjectXConfig) => {
     if (!key) return;
     await savePxConfig(key, c);
     setCfg(c);
-    setEditing(false);
+    setEditing(null);
     setMode('live');
   };
-  const remove = async () => {
+  const removePx = async () => {
     if (!key) return;
     await savePxConfig(key, null);
     setCfg(null);
-    setEditing(false);
+    setEditing(null);
     setMode('off');
+  };
+  const saveFree = async (c: FreeConfig) => {
+    if (!key) return;
+    await saveFreeConfig(key, c);
+    setFree(c);
+    setEditing(null);
+    setMode('free');
   };
 
   return (
     <div>
       <PageHeader
         title="Live-Trend"
-        sub={`${(cfg?.symbols ?? PX_DEFAULTS.symbols).join(' / ')} · Multi-Timeframe 1m · 5m · 15m · ProjectX Gateway`}
+        sub={source === 'free' ? `${(free?.yahooSymbols ?? FREE_DEFAULTS.yahooSymbols).join(' / ')} (Yahoo) + ${free?.etfSymbol || 'QQQ'} (Alpaca) · Multi-Timeframe 1m · 5m · 15m` : `${(cfg?.symbols ?? PX_DEFAULTS.symbols).join(' / ')} · Multi-Timeframe 1m · 5m · 15m · ProjectX Gateway`}
         actions={
           <>
             <StatusPill status={status} mode={mode} />
-            {mode === 'live' ? (
+            {mode === 'live' || mode === 'free' ? (
               <button className="btn" onClick={() => setMode('off')}>
                 <Power size={14} className="mr-1.5 inline" />
                 Trennen
               </button>
             ) : (
-              <button className="btn btn-primary" disabled={!cfg} onClick={() => setMode('live')} title={cfg ? '' : 'Erst ProjectX-Zugang hinterlegen'}>
+              <button className="btn btn-primary" disabled={!configured} onClick={connect} title={configured ? '' : 'Erst Datenquelle einrichten'}>
                 <Radio size={14} className="mr-1.5 inline" />
-                Live verbinden
+                Verbinden
               </button>
             )}
             <button className={`btn ${mode === 'demo' ? 'btn-primary' : ''}`} onClick={() => setMode(mode === 'demo' ? 'off' : 'demo')} data-testid="demo-toggle">
               <Play size={14} className="mr-1.5 inline" />
               Demo
             </button>
-            <button className="btn" onClick={() => setEditing(true)}>
+            <button className="btn" onClick={() => setEditing(source === 'free' ? 'free' : 'px')} data-testid="source-config">
               <KeyRound size={14} className="mr-1.5 inline" />
-              ProjectX-Zugang
+              {source === 'free' ? 'Datenquelle einrichten' : 'ProjectX-Zugang'}
             </button>
           </>
         }
       />
+
+      <div className="mb-4">
+        <Tabs<TrendSource>
+          tabs={[
+            { value: 'free', label: 'Kostenlos · Yahoo + Alpaca' },
+            { value: 'projectx', label: 'ProjectX (29 $/Monat)' }
+          ]}
+          value={source}
+          onChange={switchSource}
+        />
+      </div>
 
       {error && (
         <div className="mb-4 rounded-sm border border-neg/40 bg-neg/10 px-3 py-2 text-[13px] text-neg" data-testid="feed-error">
@@ -336,18 +456,21 @@ export default function LiveTrendPage() {
       {mode === 'off' && (
         <Card>
           <div className="py-8 text-center">
-            <div className="text-[15px] font-medium">{loaded && !cfg ? 'Kein ProjectX-Zugang hinterlegt' : 'Feed getrennt'}</div>
+            <div className="text-[15px] font-medium">{loaded && !configured ? (source === 'free' ? 'Kostenlose Datenquelle noch nicht eingerichtet' : 'Kein ProjectX-Zugang hinterlegt') : 'Feed getrennt'}</div>
             <p className="mx-auto mt-2 max-w-xl text-[13px] text-muted">
-              Holt 1-Minuten-Bars über die ProjectX-REST-API, streamt Quotes & Trades über den SignalR-Market-Hub und bewertet die Trendrichtung auf 1m, 5m und 15m: EMA 9/21/50, EMA-21-Steigung, ADX/DMI(14) und Session-VWAP – gewichtet 1 : 2 : 3, gedämpft bei ADX &lt; 25.
+              {source === 'free'
+                ? 'NQ/MNQ-Futures von Yahoo Finance (~10 min verzögert, fast 24 h) plus QQQ in Echtzeit über Alpaca während der US-Börsenzeit. Während 9:30–16:00 ET bestimmt der Echtzeit-Feed das Gesamturteil, sonst die Futures.'
+                : 'Holt 1-Minuten-Bars über die ProjectX-REST-API und streamt Quotes & Trades über den SignalR-Market-Hub.'}{' '}
+              Bewertet wird auf 1m, 5m und 15m: EMA 9/21/50, EMA-21-Steigung, ADX/DMI(14) und Session-VWAP – gewichtet 1 : 2 : 3, gedämpft bei ADX &lt; 25.
             </p>
             <div className="mt-4 flex justify-center gap-2">
-              {cfg ? (
-                <button className="btn btn-primary" onClick={() => setMode('live')}>
-                  Live verbinden
+              {configured ? (
+                <button className="btn btn-primary" onClick={connect}>
+                  Verbinden
                 </button>
               ) : (
-                <button className="btn btn-primary" onClick={() => setEditing(true)}>
-                  ProjectX einrichten
+                <button className="btn btn-primary" onClick={() => setEditing(source === 'free' ? 'free' : 'px')}>
+                  {source === 'free' ? 'Jetzt einrichten (0 $)' : 'ProjectX einrichten'}
                 </button>
               )}
               <button className="btn" onClick={() => setMode('demo')}>
@@ -360,7 +483,7 @@ export default function LiveTrendPage() {
 
       {mode !== 'off' && !results.length && !error && (
         <Card>
-          <div className="py-10 text-center text-sm text-muted">Lade Kontrakte & Historie …</div>
+          <div className="py-10 text-center text-sm text-muted">Lade Kurse & Historie …</div>
         </Card>
       )}
 
@@ -371,7 +494,7 @@ export default function LiveTrendPage() {
             <div className="relative flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted">
-                  Markt jetzt · {mode === 'demo' ? 'Demo-Daten (Random Walk)' : 'live'} · Stand {lastTick ? hhmmss(lastTick) : '–'}
+                  Markt jetzt · Basis {basis} · Stand {lastTick ? hhmmss(lastTick) : '–'}
                 </div>
                 <div className="mt-2 flex items-center gap-2 text-[38px] font-semibold leading-none tracking-[-0.03em]" style={{ color: toneColor(combined) }} data-testid="trend-label">
                   <DirIcon score={combined} size={40} />
@@ -379,14 +502,14 @@ export default function LiveTrendPage() {
                 </div>
                 <div className="mt-2 text-[13px] text-muted">
                   Bias <span style={{ color: toneColor(combined) }}>{bias}</span> · Score {combined > 0 ? '+' : ''}
-                  {combined} / 100 ·{' '}
-                  {results.length > 1 && (agree ? <span className="text-fg">{results.map((r) => r.feed.symbol).join(' & ')} einig</span> : <span className="text-warn">NQ/MNQ uneinig</span>)}
-                  {results[0].res.agree ? ' · alle Timeframes gleichgerichtet' : ' · Timeframes gemischt'}
+                  {combined} / 100
+                  {results.length > 1 && (allAgree ? <span className="text-fg"> · {results.map((r) => r.feed.symbol).join(' & ')} einig</span> : <span className="text-warn"> · Feeds uneinig</span>)}
+                  {primary[0].res.agree ? ' · alle Timeframes gleichgerichtet' : ' · Timeframes gemischt'}
                 </div>
               </div>
               <div className="flex gap-6">
-                {results[0].res.tfs.map((tf) => {
-                  const avg = Math.round((results.reduce((s, r) => s + (r.res.tfs.find((x) => x.minutes === tf.minutes)?.score ?? 0), 0) / results.length) * 20);
+                {primary[0].res.tfs.map((tf) => {
+                  const avg = Math.round((primary.reduce((s, r) => s + (r.res.tfs.find((x) => x.minutes === tf.minutes)?.score ?? 0), 0) / primary.length) * 20);
                   return (
                     <div key={tf.minutes} className="text-center">
                       <div className="font-mono text-[10.5px] uppercase text-muted">{tf.minutes}m</div>
@@ -402,19 +525,20 @@ export default function LiveTrendPage() {
               <Gauge score={combined} big />
             </div>
           </section>
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className={`grid gap-4 ${results.length > 2 ? 'xl:grid-cols-2 min-[1800px]:grid-cols-3' : 'xl:grid-cols-2'}`}>
             {results.map((r) => (
               <SymbolCard key={r.feed.contractId} feed={r.feed} res={r.res} />
             ))}
           </div>
           <p className="mt-3 text-[11.5px] text-muted">
             Signale je Timeframe (je ±1): Kurs vs. EMA 21 · EMA 9/21/50-Staffel · EMA-21-Steigung über 5 Bars · +DI vs. −DI · Kurs vs. Session-VWAP (ab 18:00 ET). Totzonen skalieren mit ATR(14). Gesamt = gewichteter Schnitt 1m:5m:15m = 1:2:3, je
-            Timeframe gedämpft mit ADX/25 (min. 0,3). ≥ +20 Aufwärts, ≥ +60 stark, ≤ −20 Abwärts.
+            Timeframe gedämpft mit ADX/25 (min. 0,3). ≥ +20 Aufwärts, ≥ +60 stark, ≤ −20 Abwärts. Bei verzögerten Daten ist das 1m-Signal kaum aussagekräftig – 5m/15m zählen.
           </p>
         </>
       )}
 
-      {editing && <ConfigModal initial={cfg ?? PX_DEFAULTS} onSave={(c) => void save(c)} onClose={() => setEditing(false)} onDelete={() => void remove()} />}
+      {editing === 'px' && <ConfigModal initial={cfg ?? PX_DEFAULTS} onSave={(c) => void savePx(c)} onClose={() => setEditing(null)} onDelete={() => void removePx()} />}
+      {editing === 'free' && <FreeConfigModal initial={free ?? FREE_DEFAULTS} onSave={(c) => void saveFree(c)} onClose={() => setEditing(null)} />}
     </div>
   );
 }

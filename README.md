@@ -139,7 +139,13 @@ Eigene Seite unter Übersicht → „Indikator“ (alte Adresse `#/case` leitet 
 
 Sound per Web Audio (oben rechts abschaltbar), Leertaste/Enter überspringt, Esc schließt. Verlauf und Statistik lokal im Browser (localStorage).
 
-## Live-Trend (NQ / MNQ über ProjectX)
+## Live-Trend (NQ / MNQ)
+
+Zwei Datenquellen (Tabs auf der Seite):
+
+**Kostenlos (Standard):** Yahoo Finance `NQ=F` / `MNQ=F` (~10 min verzögert, So–Fr fast 24 h, alle 20 s abgefragt) + Alpaca IEX `QQQ` in Echtzeit (WebSocket, 9:30–16:00 ET). Während der US-Börsenzeit bestimmt QQQ das Gesamturteil, sonst die Futures. Yahoo braucht einen CORS-Proxy: `proxy/cloudflare-worker.js` als Cloudflare Worker deployen (Free Tier 100k Requests/Tag), URL unter **Datenquelle einrichten** eintragen. Alpaca: kostenloses Konto → Paper Trading → API Keys.
+
+### ProjectX
 
 Navigation **Live-Trend** (`#/trend`). Unter **ProjectX-Zugang** Benutzername + API-Key hinterlegen (AES-GCM-verschlüsselt mit dem Master-Passwort, nur im aktiven Zugang), API-/Realtime-URL (Default TopstepX: `api.topstepx.com` / `rtc.topstepx.com`) und Kontrakte (Default `NQZ6, MNQZ6`, bei Rollover z. B. `NQH7, MNQH7`).
 
